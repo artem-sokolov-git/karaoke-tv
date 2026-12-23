@@ -1,0 +1,334 @@
+/** Экран песни: видео на весь экран и управление пультом. */
+package app.karaoketv.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.ui.PlayerView
+import androidx.tv.material3.LocalContentColor
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import androidx.annotation.StringRes
+import app.karaoketv.R
+import app.karaoketv.diagnostics.Journal
+import app.karaoketv.player.ORIGINAL_SPEED_PERCENT
+import app.karaoketv.player.PITCH_RANGE
+import app.karaoketv.player.SPEED_PERCENT_RANGE
+import app.karaoketv.player.SPEED_STEP_PERCENT
+import app.karaoketv.player.SongPlayer
+import app.karaoketv.storage.Channel
+import app.karaoketv.youtube.SongStreamLoader
+import kotlinx.coroutines.CancellationException
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+private const val MAX_LINK_RELOADS = 3
+private const val ERROR_DISPLAY_MILLISECONDS = 4_000L
+
+/** Пока очередь открыта, этими кнопками управляют списком, а не песней. */
+private val LIST_KEYS = setOf(
+    Key.DirectionUp,
+    Key.DirectionDown,
+    Key.DirectionLeft,
+    Key.DirectionRight,
+    Key.DirectionCenter,
+    Key.Enter,
+)
+
+private val NETWORK_ERRORS = setOf(
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+)
+
+/** Что сказать человеку; [code] — техническое название ошибки, по нему её можно найти в журнале. */
+private class PlaybackProblem(@StringRes val message: Int, val code: String, val isSongUnavailable: Boolean)
+
+/**
+ * Играет текущую песню очереди; когда она закончилась или недоступна, выбирает следующую.
+ * OK ставит песню на паузу, удержание OK вызывает [onFavoriteToggle].
+ * Очередь показывает кнопка меню, а на пультах без неё — удержание «Назад».
+ */
+@Composable
+fun PlayerScreen(
+    queue: SongQueue,
+    channelsByUrl: Map<String, Channel>,
+    isFavorite: Boolean,
+    isQueueOpen: Boolean,
+    onFavoriteToggle: () -> Unit,
+    onQueueOpenChange: (Boolean) -> Unit,
+    onSongSelected: (position: Int) -> Unit,
+    onClose: () -> Unit,
+) {
+    val videoId = queue.current.videoId
+    val songDescription = "$videoId «${queue.current.name}»"
+    val playNextSong by rememberUpdatedState {
+        if (queue.hasNext) onSongSelected(queue.position + 1)
+    }
+    val context = LocalContext.current
+    val songPlayer = remember { SongPlayer(context) }
+    val focusRequester = remember { FocusRequester() }
+    var semitones by remember { mutableIntStateOf(0) }
+    var speedPercent by remember { mutableIntStateOf(ORIGINAL_SPEED_PERCENT) }
+    var isShortPress by remember { mutableStateOf(false) }
+    var isShortBackPress by remember { mutableStateOf(false) }
+    var linkReloads by remember { mutableIntStateOf(0) }
+    var problem by remember { mutableStateOf<PlaybackProblem?>(null) }
+    var loadStartedAt by remember { mutableLongStateOf(0L) }
+
+    fun changePitch(step: Int) {
+        semitones = (semitones + step).coerceIn(PITCH_RANGE)
+        songPlayer.tune(semitones, speedPercent)
+    }
+
+    fun changeSpeed(step: Int) {
+        speedPercent = (speedPercent + step).coerceIn(SPEED_PERCENT_RANGE)
+        songPlayer.tune(semitones, speedPercent)
+    }
+
+    fun handleCenterKey(event: KeyEvent) {
+        when {
+            event.type == KeyEventType.KeyUp -> {
+                if (isShortPress) songPlayer.togglePause()
+                isShortPress = false
+            }
+            event.nativeKeyEvent.repeatCount == 0 -> isShortPress = true
+            isShortPress -> {
+                isShortPress = false
+                onFavoriteToggle()
+            }
+        }
+    }
+
+    fun handleBackKey(event: KeyEvent) {
+        when {
+            event.type == KeyEventType.KeyUp -> {
+                if (isShortBackPress) {
+                    if (isQueueOpen) onQueueOpenChange(false) else onClose()
+                }
+                isShortBackPress = false
+            }
+            event.nativeKeyEvent.repeatCount == 0 -> isShortBackPress = true
+            isShortBackPress && !isQueueOpen -> {
+                isShortBackPress = false
+                onQueueOpenChange(true)
+            }
+        }
+    }
+
+    DisposableEffect(songPlayer) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) playNextSong()
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!isPlaying || loadStartedAt == 0L) return
+                Journal.event("player", "$songDescription: звук через ${System.currentTimeMillis() - loadStartedAt} мс")
+                loadStartedAt = 0L
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                val isLinkRejected = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+                if (isLinkRejected && linkReloads < MAX_LINK_RELOADS) {
+                    linkReloads++
+                    Journal.event("player", "$songDescription: YouTube отклонил ссылку, беру новую ($linkReloads из $MAX_LINK_RELOADS)")
+                } else {
+                    Journal.problem("player", "$songDescription: не играет, ${error.errorCodeName}", error)
+                    problem = playerProblem(error)
+                }
+            }
+        }
+        songPlayer.player.addListener(listener)
+        onDispose { songPlayer.release() }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        songPlayer.player.pause()
+    }
+
+    LaunchedEffect(isQueueOpen) {
+        if (!isQueueOpen) focusRequester.requestFocus()
+    }
+
+    LaunchedEffect(videoId, linkReloads) {
+        val startedAt = System.currentTimeMillis()
+        if (linkReloads == 0) loadStartedAt = startedAt
+        try {
+            val streams = withContext(Dispatchers.IO) { SongStreamLoader().load(videoId) }
+            Journal.event("player", "$songDescription: ссылки получены за ${System.currentTimeMillis() - startedAt} мс")
+            songPlayer.play(streams, startPosition = songPlayer.player.currentPosition)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            Journal.problem("player", "$songDescription: не удалось получить ссылки", error)
+            problem = loadingProblem(error)
+        }
+    }
+
+    LaunchedEffect(problem) {
+        if (problem?.isSongUnavailable == true) {
+            delay(ERROR_DISPLAY_MILLISECONDS)
+            playNextSong()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .onKeyEvent { event ->
+                if (event.key == Key.Menu) {
+                    val isPressed = event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0
+                    if (isPressed) onQueueOpenChange(!isQueueOpen)
+                    return@onKeyEvent true
+                }
+                if (event.key == Key.Back) {
+                    handleBackKey(event)
+                    return@onKeyEvent true
+                }
+                if (isQueueOpen && event.key in LIST_KEYS) return@onKeyEvent false
+                if (event.key == Key.DirectionCenter || event.key == Key.Enter) {
+                    handleCenterKey(event)
+                    return@onKeyEvent true
+                }
+                val action: () -> Unit = when (event.key) {
+                    Key.DirectionUp -> ({ changePitch(1) })
+                    Key.DirectionDown -> ({ changePitch(-1) })
+                    Key.DirectionLeft -> ({ changeSpeed(-SPEED_STEP_PERCENT) })
+                    Key.DirectionRight -> ({ changeSpeed(SPEED_STEP_PERCENT) })
+                    Key.MediaRewind -> songPlayer::seekBack
+                    Key.MediaFastForward -> songPlayer::seekForward
+                    Key.MediaPlayPause -> songPlayer::togglePause
+                    else -> return@onKeyEvent false
+                }
+                if (event.type == KeyEventType.KeyDown) action()
+                true
+            }
+            .focusRequester(focusRequester)
+            .focusable(),
+    ) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = {
+                PlayerView(it).apply {
+                    useController = false
+                    isFocusable = false
+                    keepScreenOn = true
+                    player = songPlayer.player
+                }
+            },
+        )
+        ProgressLine(player = songPlayer.player, modifier = Modifier.align(Alignment.BottomCenter))
+        if (!isQueueOpen) {
+            ScreenLabel(
+                text = stringResource(R.string.tuning_label, formatSemitones(semitones), speedPercent),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.align(Alignment.TopEnd),
+                mark = if (isFavorite) ({ FavoriteIcon() }) else null,
+            )
+        }
+        problem?.let {
+            ScreenLabel(
+                text = stringResource(R.string.playback_problem, stringResource(it.message), it.code),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+        if (isQueueOpen) {
+            QueuePanel(
+                queue = queue,
+                channelsByUrl = channelsByUrl,
+                onSongSelected = { position ->
+                    onQueueOpenChange(false)
+                    if (position != queue.position) onSongSelected(position)
+                },
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScreenLabel(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier,
+    mark: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .padding(horizontal = 48.dp, vertical = 27.dp)
+            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Color.White) {
+            mark?.invoke()
+            Text(text = text, style = style)
+        }
+    }
+}
+
+private fun playerProblem(error: PlaybackException): PlaybackProblem = when (error.errorCode) {
+    in NETWORK_ERRORS -> PlaybackProblem(R.string.problem_no_connection, error.errorCodeName, isSongUnavailable = false)
+    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+        PlaybackProblem(R.string.problem_link_rejected, error.errorCodeName, isSongUnavailable = true)
+    else -> PlaybackProblem(R.string.problem_unknown, error.errorCodeName, isSongUnavailable = true)
+}
+
+/** Подходящего видео нет: [SongStreamLoader] сообщает об этом через [IllegalStateException]. */
+private fun loadingProblem(error: Exception): PlaybackProblem {
+    val code = error.javaClass.simpleName
+    return when (error) {
+        is ContentNotAvailableException -> PlaybackProblem(R.string.problem_video_closed, code, isSongUnavailable = true)
+        is IOException -> PlaybackProblem(R.string.problem_no_connection, code, isSongUnavailable = false)
+        is IllegalStateException -> PlaybackProblem(R.string.problem_no_format, code, isSongUnavailable = true)
+        else -> PlaybackProblem(R.string.problem_unknown, code, isSongUnavailable = true)
+    }
+}
+
+private fun formatSemitones(semitones: Int): String = when {
+    semitones > 0 -> "+$semitones"
+    semitones < 0 -> "−${-semitones}"
+    else -> "0"
+}

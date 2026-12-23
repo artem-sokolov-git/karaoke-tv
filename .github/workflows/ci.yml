@@ -1,0 +1,53 @@
+# Проверка каждого изменения: сборка release APK, тесты и lint.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # Тем же ключом подписаны установленные копии: иначе APK не встанет поверх них.
+      # В pull request из чужих копий репозитория секрета нет, тогда Gradle создаст временный ключ.
+      - name: Restore signing key
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+        run: |
+          if [ -n "$SIGNING_KEYSTORE" ]; then
+            mkdir -p ~/.android
+            echo "$SIGNING_KEYSTORE" | base64 --decode > ~/.android/debug.keystore
+          fi
+
+      - name: Build, test and lint
+        run: ./gradlew --continue :app:assembleRelease :app:testDebugUnitTest :app:lintDebug
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: karaoke-tv-apk
+          path: app/build/outputs/apk/release/*.apk
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: reports
+          path: app/build/reports/
