@@ -1,4 +1,4 @@
-/** Переходы между поиском, каналами, плеером, обновлением и сообщением о проблеме. */
+/** Переходы между вступлением, поиском, каналами, плеером, обновлением и сообщением о проблеме. */
 package app.karaoketv.ui
 
 import androidx.activity.compose.BackHandler
@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.tv.material3.Surface
 import app.karaoketv.R
 import app.karaoketv.storage.ChannelStatus
+import app.karaoketv.storage.Settings
 import app.karaoketv.storage.Song
 import app.karaoketv.storage.SongCatalog
 import app.karaoketv.update.AppUpdater
@@ -46,6 +47,8 @@ fun KaraokeApp(catalog: SongCatalog) {
     val context = LocalContext.current
     val updater = remember { AppUpdater(context) }
     var newRelease by remember { mutableStateOf<Release?>(null) }
+    val settings = remember { Settings(context) }
+    var isGuideOpen by remember { mutableStateOf(!settings.isGuideSeen) }
     var isUpdateOpen by remember { mutableStateOf(false) }
     var reportedProblem by remember { mutableStateOf<String?>(null) }
 
@@ -70,6 +73,14 @@ fun KaraokeApp(catalog: SongCatalog) {
         val problem = reportedProblem
         val release = newRelease
         when {
+            isGuideOpen -> {
+                val closeGuide = {
+                    settings.isGuideSeen = true
+                    isGuideOpen = false
+                }
+                BackHandler(onBack = closeGuide)
+                GuideScreen(onClose = closeGuide)
+            }
             problem != null -> {
                 BackHandler { reportedProblem = null }
                 ReportScreen(problem)
@@ -158,6 +169,11 @@ fun KaraokeApp(catalog: SongCatalog) {
                         selectedRowKey = rowKey
                         playedFolder = null
                         isUpdateOpen = true
+                    },
+                    onGuideOpen = { rowKey ->
+                        selectedRowKey = rowKey
+                        playedFolder = null
+                        isGuideOpen = true
                     },
                     onReport = { rowKey ->
                         selectedRowKey = rowKey
