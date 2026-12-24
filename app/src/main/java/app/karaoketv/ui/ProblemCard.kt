@@ -2,7 +2,6 @@
 package app.karaoketv.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,8 +23,6 @@ import androidx.tv.material3.Text
 import app.karaoketv.R
 
 private val CARD_WIDTH = 580.dp
-private val BORDER_WIDTH = 4.dp
-private val SHADOW_OFFSET = 9.dp
 private val RECORD_SIZE = 150.dp
 private val GROOVES = listOf(0.76f)
 
@@ -37,9 +34,7 @@ fun ProblemCard(message: String, code: String, isNextSongComing: Boolean, modifi
         Column(
             modifier = modifier
                 .width(CARD_WIDTH)
-                .hardShadow(colors.cover, SHADOW_OFFSET)
-                .background(colors.paper)
-                .border(BORDER_WIDTH, colors.ink)
+                .paperCard(colors)
                 .padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {

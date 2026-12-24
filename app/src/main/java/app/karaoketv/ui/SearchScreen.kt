@@ -202,8 +202,9 @@ fun SearchScreen(
 
     BackHandler(enabled = voiceInput?.status == VoiceStatus.LISTENING) { voiceInput?.cancel() }
 
+    val isListening = voiceInput?.status == VoiceStatus.LISTENING
     val caption = when {
-        voiceInput?.status == VoiceStatus.LISTENING -> VOICE_CAPTION
+        isListening -> VOICE_CAPTION
         isOnYouTube -> YOUTUBE_CAPTION
         searchResult.text.isNotBlank() -> SEARCH_CAPTION
         openFolder != null -> openFolder.caption
@@ -214,7 +215,7 @@ fun SearchScreen(
     KeyboardAndList(
         query = shownText,
         caption = caption,
-        isOnLandscape = searchResult.text.isBlank() && openFolder == null,
+        isOnLandscape = searchResult.text.isBlank() && openFolder == null && !isListening,
         hint = stringResource((voiceInput?.status ?: VoiceStatus.IDLE).hint),
         firstKeyFocus = firstKeyFocus,
         onQueryEdit = { edit ->
@@ -232,7 +233,7 @@ fun SearchScreen(
             if (voiceInput != null) {
                 val startVoiceInput = rememberVoiceStart(voiceInput)
                 KeyboardKey(
-                    text = stringResource(R.string.voice),
+                    text = stringResource(if (isListening) R.string.voice_listening else R.string.voice),
                     width = KEYBOARD_WIDTH,
                     containerColor = LocalKaraokeColors.current.cover,
                     contentColor = Color.White,
@@ -245,6 +246,10 @@ fun SearchScreen(
             }
         },
     ) {
+        if (isListening) {
+            item(key = "voice") { VoicePrompt(Modifier.fillParentMaxSize()) }
+            return@KeyboardAndList
+        }
         val firstYouTubeRow = rows.firstOrNull(::isFromYouTube)
         items(rows, key = ListRow::key) { row ->
             val youTubeModifier = if (row == firstYouTubeRow) Modifier.focusRequester(youTubeFocus) else Modifier
