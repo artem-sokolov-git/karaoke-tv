@@ -13,16 +13,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+
+private val SCREEN_PADDING = 48.dp
+private val PANEL_SPACING = 32.dp
 
 /** [onQueryEdit] получает правку, а не готовый текст: так быстрые нажатия не теряются до перерисовки экрана. */
 @Composable
@@ -38,8 +44,11 @@ fun KeyboardAndList(
     listContent: LazyListScope.() -> Unit,
 ) {
     Row(
-        modifier = modifier.fillMaxSize().padding(horizontal = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(32.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .poolBackground(LocalKaraokeColors.current, width = SCREEN_PADDING + KEYBOARD_WIDTH + PANEL_SPACING / 2)
+            .padding(horizontal = SCREEN_PADDING),
+        horizontalArrangement = Arrangement.spacedBy(PANEL_SPACING),
     ) {
         Column(
             modifier = Modifier.padding(top = 27.dp).width(KEYBOARD_WIDTH),
@@ -71,7 +80,7 @@ fun KeyboardAndList(
                 }
                 .focusGroup(),
             contentPadding = PaddingValues(vertical = 27.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             content = listContent,
         )
     }
@@ -97,6 +106,7 @@ fun TwoLineRow(
     icon: (@Composable () -> Unit)? = null,
     mark: (@Composable () -> Unit)? = null,
 ) {
+    val colors = LocalKaraokeColors.current
     ListItem(
         selected = false,
         onClick = onClick,
@@ -104,7 +114,16 @@ fun TwoLineRow(
         headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
         leadingContent = icon?.let { { it() } },
         trailingContent = mark?.let { { it() } },
-        supportingContent = details?.let { { Text(it) } },
-        modifier = modifier,
+        supportingContent = details?.let { { Text(it, style = MaterialTheme.typography.bodyMedium) } },
+        shape = ListItemDefaults.shape(RoundedCornerShape(CORNER_RADIUS)),
+        scale = ListItemDefaults.scale(focusedScale = 1f),
+        colors = ListItemDefaults.colors(
+            contentColor = Color.White,
+            focusedContainerColor = colors.selected,
+            focusedContentColor = colors.ink,
+            pressedContainerColor = colors.selected,
+            pressedContentColor = colors.ink,
+        ),
+        modifier = modifier.liftedWhenSelected(),
     )
 }

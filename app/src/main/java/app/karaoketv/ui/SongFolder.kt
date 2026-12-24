@@ -40,11 +40,21 @@ fun FolderCard(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val colors = LocalKaraokeColors.current
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
-        modifier = modifier.width(COVER_SIZE + CARD_PADDING * 2),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(CORNER_RADIUS)),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = colors.paper,
+            contentColor = colors.ink,
+            focusedContainerColor = colors.selected,
+            focusedContentColor = colors.ink,
+            pressedContainerColor = colors.selected,
+            pressedContentColor = colors.ink,
+        ),
+        modifier = modifier.liftedWhenSelected().width(COVER_SIZE + CARD_PADDING * 2),
     ) {
         Column(modifier = Modifier.padding(CARD_PADDING)) {
             FolderCover(pictureUrls)
@@ -55,7 +65,7 @@ fun FolderCard(
             )
             Text(
                 text = details,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
@@ -68,8 +78,8 @@ private fun FolderCover(pictureUrls: List<String>) {
     Column(
         modifier = Modifier
             .size(COVER_SIZE)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .clip(RoundedCornerShape(CORNER_RADIUS))
+            .background(LocalKaraokeColors.current.sky),
     ) {
         pictureUrls.take(side * side).chunked(side).forEach { rowUrls ->
             Row(modifier = Modifier.weight(1f)) {

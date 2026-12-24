@@ -20,7 +20,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
 import app.karaoketv.R
 import app.karaoketv.storage.Channel
 import app.karaoketv.storage.Song
@@ -49,7 +48,7 @@ fun QueuePanel(
         modifier = modifier
             .fillMaxHeight()
             .width(PANEL_WIDTH)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+            .background(LocalKaraokeColors.current.depth)
             .padding(start = 16.dp, end = 32.dp, top = 27.dp),
     ) {
         ListTitle(stringResource(R.string.song_queue, queue.position + 1, queue.songs.size))
@@ -57,7 +56,7 @@ fun QueuePanel(
             state = listState,
             modifier = Modifier.focusGroup(),
             contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 27.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             itemsIndexed(queue.songs, key = { _, song -> song.videoId }) { index, song ->
                 val isCurrent = index == queue.position

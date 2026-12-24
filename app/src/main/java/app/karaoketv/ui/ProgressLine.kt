@@ -18,7 +18,6 @@ import kotlinx.coroutines.delay
 
 private const val UPDATE_MILLISECONDS = 200L
 private val LINE_HEIGHT = 4.dp
-private val LINE_COLOR = Color(0xFFE3267F)
 private val TRACK_COLOR = Color.Black.copy(alpha = 0.4f)
 
 @Composable
@@ -32,9 +31,10 @@ fun ProgressLine(player: Player, modifier: Modifier = Modifier) {
         }
     }
 
+    val lineColor = LocalKaraokeColors.current.selected
     Canvas(modifier = modifier.fillMaxWidth().height(LINE_HEIGHT)) {
         drawRect(TRACK_COLOR)
-        drawRect(LINE_COLOR, size = size.copy(width = size.width * progress))
+        drawRect(lineColor, size = size.copy(width = size.width * progress))
     }
 }
 

@@ -17,6 +17,10 @@
     <string name="problem_link_rejected">YouTube не отдаёт это видео</string>
     <string name="problem_no_format">У этого видео нет подходящего качества</string>
     <string name="problem_unknown">Не удалось включить песню</string>
+    <string name="theme_evening">Вечерняя тема</string>
+    <string name="theme_evening_action">Нажмите OK, чтобы включить дневную</string>
+    <string name="theme_day">Дневная тема</string>
+    <string name="theme_day_action">Нажмите OK, чтобы включить вечернюю</string>
     <string name="report_problem">Сообщить о проблеме</string>
     <string name="report_steps">Наведите камеру телефона на код. Откроется GitHub с заполненной формой: допишите, что вы делали, и отправьте. Нужен аккаунт GitHub</string>
     <string name="report_contents">Сообщение увидят все. В нём версия приложения, модель устройства и последние ошибки. Ваших поисковых запросов и каналов там нет</string>
