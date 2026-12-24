@@ -85,6 +85,7 @@ class SongCatalog(private val songDao: SongDao, private val channelDao: ChannelD
     fun addChannel(channel: Channel) {
         scope.launch {
             channelDao.add(channel)
+            Journal.event("channels", "Добавлен канал ${channel.name} (${channel.url})")
             startLoading(channel)
         }
     }
@@ -93,6 +94,7 @@ class SongCatalog(private val songDao: SongDao, private val channelDao: ChannelD
         scope.launch {
             loadings.remove(url)?.cancelAndJoin()
             channelDao.remove(url)
+            Journal.event("channels", "Удалён канал $url")
             mutableStatuses.update { it - url }
         }
     }
