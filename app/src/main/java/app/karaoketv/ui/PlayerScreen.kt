@@ -53,6 +53,7 @@ import app.karaoketv.player.SPEED_PERCENT_RANGE
 import app.karaoketv.player.SPEED_STEP_PERCENT
 import app.karaoketv.player.SongPlayer
 import app.karaoketv.storage.Channel
+import app.karaoketv.storage.Settings
 import app.karaoketv.youtube.SongStreamLoader
 import kotlinx.coroutines.CancellationException
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
@@ -63,6 +64,10 @@ import java.io.IOException
 
 private const val MAX_LINK_RELOADS = 3
 private const val ERROR_DISPLAY_MILLISECONDS = 4_000L
+private const val HINT_DISPLAY_MILLISECONDS = 8_000L
+
+/** К третьей песне кнопки уже знакомы, дальше подсказка видна только на паузе. */
+private const val SONGS_WITH_HINT = 3
 
 /** Пока очередь открыта, этими кнопками управляют списком, а не песней. */
 private val LIST_KEYS = setOf(
@@ -85,6 +90,7 @@ private class PlaybackProblem(@StringRes val message: Int, val code: String, val
 /**
  * Играет текущую песню очереди; когда она закончилась или недоступна, выбирает следующую.
  * OK ставит песню на паузу, а при ошибке вызывает [onReport]; удержание OK вызывает [onFavoriteToggle].
+ * Подсказка про пульт появляется в начале первых песен и на каждой паузе.
  * Очередь показывает кнопка меню, а на пультах без неё — удержание «Назад».
  */
 @Composable
@@ -106,6 +112,9 @@ fun PlayerScreen(
     }
     val context = LocalContext.current
     val songPlayer = remember { SongPlayer(context) }
+    val settings = remember { Settings(context) }
+    var isPaused by remember { mutableStateOf(false) }
+    var isStartHintShown by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     var semitones by remember { mutableIntStateOf(0) }
     var speedPercent by remember { mutableIntStateOf(ORIGINAL_SPEED_PERCENT) }
@@ -170,6 +179,14 @@ fun PlayerScreen(
                 if (!isPlaying || loadStartedAt == 0L) return
                 Journal.event("player", "$songDescription: звук через ${System.currentTimeMillis() - loadStartedAt} мс")
                 loadStartedAt = 0L
+                if (settings.remoteHintCount < SONGS_WITH_HINT) {
+                    settings.remoteHintCount++
+                    isStartHintShown = true
+                }
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                isPaused = !playWhenReady
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -207,6 +224,13 @@ fun PlayerScreen(
         } catch (error: Exception) {
             Journal.problem("player", "$songDescription: не удалось получить ссылки", error)
             problem = loadingProblem(error)
+        }
+    }
+
+    LaunchedEffect(isStartHintShown) {
+        if (isStartHintShown) {
+            delay(HINT_DISPLAY_MILLISECONDS)
+            isStartHintShown = false
         }
     }
 
@@ -271,6 +295,9 @@ fun PlayerScreen(
                 modifier = Modifier.align(Alignment.TopEnd),
                 mark = if (isFavorite) ({ FavoriteIcon() }) else null,
             )
+        }
+        if ((isPaused || isStartHintShown) && !isQueueOpen && problem == null) {
+            RemoteHint(modifier = Modifier.align(Alignment.BottomCenter))
         }
         problem?.let {
             ScreenLabel(
