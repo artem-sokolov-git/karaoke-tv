@@ -67,6 +67,7 @@ fun PhoneKeyboard(
                         text = stringResource(R.string.key_erase),
                         width = KEY_WIDTH,
                         height = KEY_HEIGHT,
+                        containerColor = LocalKaraokeColors.current.haze,
                         onLongClick = onClear,
                         onClick = onErase,
                     )
@@ -74,11 +75,17 @@ fun PhoneKeyboard(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(KEY_SPACING)) {
-            KeyboardKey(stringResource(R.string.key_space), KEY_WIDTH, onClick = { onLetter(' ') })
+            KeyboardKey(
+                text = stringResource(R.string.key_space),
+                width = KEY_WIDTH,
+                containerColor = LocalKaraokeColors.current.haze,
+                onClick = { onLetter(' ') },
+            )
             PhoneLayout.entries.filter { it != layout }.forEach { otherLayout ->
                 KeyboardKey(
                     text = stringResource(otherLayout.title),
                     width = KEY_WIDTH,
+                    containerColor = LocalKaraokeColors.current.haze,
                     onClick = {
                         isLayoutChanged = true
                         layout = otherLayout

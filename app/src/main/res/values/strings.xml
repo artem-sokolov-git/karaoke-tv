@@ -1,6 +1,10 @@
-<resources>
+<!-- Знак многоточия в нашем шрифте стоит посередине строки, поэтому вместо него три точки. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="TypographyEllipsis">
     <string name="app_name">Караоке</string>
-    <string name="tuning_label">Полутона: %1$s · Скорость: %2$d%%</string>
+    <string name="tuning_pitch">Тон</string>
+    <string name="tuning_speed">Скорость</string>
+    <string name="speed_percent">%1$d%%</string>
+    <string name="song_position">%1$d из %2$d</string>
     <string name="remote_pitch">↑ ↓</string>
     <string name="remote_pitch_action">Тональность</string>
     <string name="remote_speed">← →</string>
@@ -10,13 +14,18 @@
     <string name="remote_favorite">Удерживать OK</string>
     <string name="remote_favorite_action">В избранное</string>
     <string name="remote_queue">Удерживать «Назад»</string>
-    <string name="remote_queue_action">Очередь песен</string>
-    <string name="playback_problem">%1$s\n%2$s\nOK — сообщить о проблеме</string>
+    <string name="remote_queue_action">Очередь</string>
+    <string name="problem_next_song">Следующая песня включится сама</string>
+    <string name="problem_report">OK — сообщить о проблеме</string>
     <string name="problem_no_connection">Нет связи с YouTube. Проверьте интернет</string>
     <string name="problem_video_closed">Видео удалено, закрыто или недоступно в этой стране</string>
     <string name="problem_link_rejected">YouTube не отдаёт это видео</string>
     <string name="problem_no_format">У этого видео нет подходящего качества</string>
     <string name="problem_unknown">Не удалось включить песню</string>
+    <string name="theme_evening">Вечерняя тема</string>
+    <string name="theme_evening_action">Нажмите OK, чтобы включить дневную</string>
+    <string name="theme_day">Дневная тема</string>
+    <string name="theme_day_action">Нажмите OK, чтобы включить вечернюю</string>
     <string name="report_problem">Сообщить о проблеме</string>
     <string name="report_steps">Наведите камеру телефона на код. Откроется GitHub с заполненной формой: допишите, что вы делали, и отправьте. Нужен аккаунт GitHub</string>
     <string name="report_contents">Сообщение увидят все. В нём версия приложения, модель устройства и последние ошибки. Ваших поисковых запросов и каналов там нет</string>
@@ -26,10 +35,10 @@
     <string name="update_installed">Сейчас установлена %1$s</string>
     <string name="update_install">Обновить</string>
     <string name="update_hint">Каналы и избранное сохранятся</string>
-    <string name="update_downloading">Загружаю… %1$d%%</string>
+    <string name="update_downloading">Загружаю... %1$d%%</string>
     <string name="update_confirm">Подтвердите установку. Если телевизор просит разрешение, включите его для «Караоке» и нажмите «Обновить» ещё раз</string>
     <string name="update_failed">Не удалось загрузить. Проверьте интернет и попробуйте ещё раз</string>
-    <string name="songs_loading">Загружаю песни…</string>
+    <string name="songs_loading">Загружаю песни...</string>
     <string name="songs_unavailable">Не удалось загрузить песни. Проверьте интернет и откройте приложение снова</string>
     <string name="search_hint">Поиск песни</string>
     <string name="recent_songs">Недавние</string>
@@ -48,14 +57,15 @@
     <string name="no_channels">Каналов пока нет. Добавьте их в папке «Каналы», и песни появятся в поиске</string>
     <string name="no_songs">В ваших каналах не нашлось караоке</string>
     <string name="voice">Голос</string>
-    <string name="voice_listening">Говорите…</string>
+    <string name="voice_prompt">Назовите песню или исполнителя</string>
+    <string name="voice_listening">Говорите...</string>
     <string name="voice_not_heard">Не расслышал</string>
     <string name="voice_forbidden">Микрофон запрещён</string>
     <string name="voice_unavailable">Голос недоступен</string>
     <string name="youtube_search">Искать на YouTube</string>
     <string name="youtube_search_reason">Если нужной песни здесь нет</string>
     <string name="youtube_choose">В каналах нет. Выберите, что искать на YouTube</string>
-    <string name="youtube_searching">Ищу на YouTube…</string>
+    <string name="youtube_searching">Ищу на YouTube...</string>
     <string name="youtube_found">Найдено на YouTube</string>
     <string name="youtube_nothing_found">Ничего не нашлось ни в каналах, ни на YouTube</string>
     <string name="youtube_failed">В каналах нет, а YouTube не ответил. Проверьте интернет или попробуйте позже</string>
@@ -66,11 +76,11 @@
     <string name="add_first_channel">Наберите название канала с караоке или имя из ссылки после знака @</string>
     <string name="choose_channel">Выберите канал, чтобы добавить</string>
     <string name="channel_not_found">Канал не найден. Попробуйте другую часть названия или имя из ссылки после знака @</string>
-    <string name="searching_channels">Ищу каналы…</string>
+    <string name="searching_channels">Ищу каналы...</string>
     <string name="channel_search_failed">Не удалось найти каналы. Проверьте интернет</string>
     <string name="channel_added">Уже добавлен</string>
     <string name="subscribers">Подписчиков: %1$s</string>
-    <string name="channel_loading">Загружается… Песен: %1$d</string>
+    <string name="channel_loading">Загружается... Песен: %1$d</string>
     <string name="channel_failed">Не удалось обновить. Песен: %1$d</string>
     <string name="channel_songs">Песен: %1$d</string>
     <string name="channel_without_karaoke">Видео с пометкой «караоке» не нашлось</string>

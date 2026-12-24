@@ -4,6 +4,8 @@ package app.karaoketv.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -29,12 +32,18 @@ import app.karaoketv.search.SongIndex
 import app.karaoketv.search.typedReading
 import app.karaoketv.search.unknownResult
 import app.karaoketv.storage.Channel
+import app.karaoketv.storage.ColorTheme
 import app.karaoketv.storage.Song
 import app.karaoketv.youtube.FoundSong
 
 private const val ROWS_ABOVE_FOCUSED = 3
 private const val SECONDS_IN_MINUTE = 60
-private val FOLDER_SPACING = 16.dp
+private val FOLDER_SPACING = 20.dp
+private val FOLDER_WIDTHS = listOf(160.dp, 142.dp, 132.dp)
+private const val WELCOME_CAPTION = "はじめまして"
+private const val SEARCH_CAPTION = "うたをさがす"
+private const val YOUTUBE_CAPTION = "ユーチューブ"
+private const val VOICE_CAPTION = "マイク"
 
 private sealed interface ListRow {
     val key: String
@@ -50,10 +59,14 @@ private sealed interface ListRow {
     data class UpdateRow(val version: String) : ListRow {
         override val key = "update"
     }
+    data object ThemeRow : ListRow {
+        override val key = "theme"
+    }
     data object ReportRow : ListRow {
         override val key = "report"
     }
     data class Folders(override val key: String, val songs: Map<SongFolder, List<Song>>) : ListRow
+    data class NoticeRow(override val key: String, val textResource: Int) : ListRow
 }
 
 /**
@@ -90,6 +103,8 @@ fun SearchScreen(
     onSongSelected: (rowKey: String, song: Song) -> Unit,
     onFavoriteChange: (song: Song, isFavorite: Boolean) -> Unit,
     onChannelsOpen: () -> Unit,
+    theme: ColorTheme,
+    onThemeChange: (ColorTheme) -> Unit,
     newVersion: String?,
     onUpdateOpen: (rowKey: String) -> Unit,
     onReport: (rowKey: String) -> Unit,
@@ -187,8 +202,20 @@ fun SearchScreen(
 
     BackHandler(enabled = voiceInput?.status == VoiceStatus.LISTENING) { voiceInput?.cancel() }
 
+    val isListening = voiceInput?.status == VoiceStatus.LISTENING
+    val caption = when {
+        isListening -> VOICE_CAPTION
+        isOnYouTube -> YOUTUBE_CAPTION
+        searchResult.text.isNotBlank() -> SEARCH_CAPTION
+        openFolder != null -> openFolder.caption
+        channelsByUrl.isEmpty() -> WELCOME_CAPTION
+        else -> SEARCH_CAPTION
+    }
+
     KeyboardAndList(
         query = shownText,
+        caption = caption,
+        isOnLandscape = searchResult.text.isBlank() && openFolder == null && !isListening,
         hint = stringResource((voiceInput?.status ?: VoiceStatus.IDLE).hint),
         firstKeyFocus = firstKeyFocus,
         onQueryEdit = { edit ->
@@ -206,8 +233,11 @@ fun SearchScreen(
             if (voiceInput != null) {
                 val startVoiceInput = rememberVoiceStart(voiceInput)
                 KeyboardKey(
-                    text = stringResource(R.string.voice),
+                    text = stringResource(if (isListening) R.string.voice_listening else R.string.voice),
                     width = KEYBOARD_WIDTH,
+                    containerColor = LocalKaraokeColors.current.cover,
+                    contentColor = Color.White,
+                    icon = R.drawable.microphone,
                     onClick = {
                         onQueryChange { SongQuery() }
                         startVoiceInput()
@@ -216,17 +246,26 @@ fun SearchScreen(
             }
         },
     ) {
+        if (isListening) {
+            item(key = "voice") { VoicePrompt(Modifier.fillParentMaxSize()) }
+            return@KeyboardAndList
+        }
         val firstYouTubeRow = rows.firstOrNull(::isFromYouTube)
         items(rows, key = ListRow::key) { row ->
             val youTubeModifier = if (row == firstYouTubeRow) Modifier.focusRequester(youTubeFocus) else Modifier
             when (row) {
                 is ListRow.Title -> ListTitle(stringResource(row.textResource))
-                is ListRow.Folders -> Row(horizontalArrangement = Arrangement.spacedBy(FOLDER_SPACING)) {
-                    row.songs.forEach { (folder, folderSongs) ->
+                is ListRow.NoticeRow -> Notice(stringResource(row.textResource), Modifier.fillMaxWidth())
+                is ListRow.Folders -> Row(
+                    modifier = Modifier.padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(FOLDER_SPACING),
+                ) {
+                    row.songs.entries.forEachIndexed { index, (folder, folderSongs) ->
                         FolderCard(
                             title = stringResource(folder.title),
                             details = stringResource(R.string.channel_songs, folderSongs.size),
-                            pictureUrls = folderSongs.map(Song::pictureUrl),
+                            cover = folder.cover,
+                            width = FOLDER_WIDTHS[index],
                             onClick = { switchFolder(from = null, to = folder) },
                             modifier = if (folder == focusedFolder) Modifier.focusRequester(folderFocus) else Modifier,
                             onLongClick = { onFolderPlay(folder) },
@@ -235,7 +274,8 @@ fun SearchScreen(
                     FolderCard(
                         title = stringResource(R.string.channels),
                         details = stringResource(R.string.channel_count, channelsByUrl.size),
-                        pictureUrls = channelsByUrl.values.mapNotNull(Channel::avatarUrl),
+                        cover = R.drawable.cover_channels,
+                        width = FOLDER_WIDTHS[row.songs.size],
                         onClick = onChannelsOpen,
                         modifier = Modifier.focusRequester(channelsFocus),
                     )
@@ -243,23 +283,36 @@ fun SearchScreen(
                 is ListRow.SuggestionRow -> TwoLineRow(
                     title = row.text,
                     details = null,
+                    icon = { ActionIcon(R.drawable.search) },
                     onClick = { searchOnYouTube(row.text.uppercase()) },
                     modifier = youTubeModifier,
                 )
                 ListRow.YouTubeRow -> TwoLineRow(
                     title = stringResource(R.string.youtube_search),
                     details = stringResource(R.string.youtube_search_reason),
+                    icon = { ActionIcon(R.drawable.search) },
                     onClick = { searchOnYouTube(query.text) },
                 )
                 is ListRow.UpdateRow -> TwoLineRow(
                     title = stringResource(R.string.update_available, row.version),
                     details = stringResource(R.string.update_reason),
+                    icon = { ActionIcon(R.drawable.update) },
                     onClick = { onUpdateOpen(row.key) },
                     modifier = if (row.key == selectedRowKey) Modifier.focusRequester(selectedRowFocus) else Modifier,
                 )
+                ListRow.ThemeRow -> {
+                    val isEvening = theme == ColorTheme.EVENING
+                    TwoLineRow(
+                        title = stringResource(if (isEvening) R.string.theme_evening else R.string.theme_day),
+                        details = stringResource(if (isEvening) R.string.theme_evening_action else R.string.theme_day_action),
+                        onClick = { onThemeChange(if (isEvening) ColorTheme.DAY else ColorTheme.EVENING) },
+                        icon = { ActionIcon(if (isEvening) R.drawable.moon else R.drawable.sun) },
+                    )
+                }
                 ListRow.ReportRow -> TwoLineRow(
                     title = stringResource(R.string.report_problem),
                     details = null,
+                    icon = { ActionIcon(R.drawable.report) },
                     onClick = { onReport(row.key) },
                     modifier = if (row.key == selectedRowKey) Modifier.focusRequester(selectedRowFocus) else Modifier,
                 )
@@ -283,7 +336,7 @@ fun SearchScreen(
                     details = stringResource(R.string.channel_songs, row.songCount),
                     onClick = { onFolderPlay(row.folder) },
                     modifier = Modifier.focusRequester(folderFocus),
-                    icon = { PlayIcon() },
+                    icon = { ActionIcon(R.drawable.play) },
                 )
                 is ListRow.SongRow -> {
                     val isFirstInFolder = openFolder != null && row == rows.first { it !is ListRow.Title }
@@ -358,8 +411,9 @@ private fun listRows(
         folderSongs.mapTo(this) { ListRow.SongRow("$openFolder:${it.videoId}", it) }
     } else {
         add(ListRow.Folders("folders", folders.filterValues(List<Song>::isNotEmpty)))
-        if (songs?.isEmpty == true) add(ListRow.Title("title:empty", noSongsText))
+        if (songs?.isEmpty == true) add(ListRow.NoticeRow("notice", noSongsText))
         if (newVersion != null) add(ListRow.UpdateRow(newVersion))
+        add(ListRow.ThemeRow)
         add(ListRow.ReportRow)
     }
 }

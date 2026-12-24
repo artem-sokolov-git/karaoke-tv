@@ -5,6 +5,9 @@ import android.content.Context
 import androidx.core.content.edit
 
 private const val REMOTE_HINT_COUNT = "remoteHintCount"
+private const val COLOR_THEME = "colorTheme"
+
+enum class ColorTheme { EVENING, DAY }
 
 class Settings(context: Context) {
     private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -13,4 +16,8 @@ class Settings(context: Context) {
     var remoteHintCount: Int
         get() = preferences.getInt(REMOTE_HINT_COUNT, 0)
         set(value) = preferences.edit { putInt(REMOTE_HINT_COUNT, value) }
+
+    var colorTheme: ColorTheme
+        get() = ColorTheme.entries.find { it.name == preferences.getString(COLOR_THEME, null) } ?: ColorTheme.EVENING
+        set(value) = preferences.edit { putString(COLOR_THEME, value.name) }
 }

@@ -25,6 +25,7 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
+private const val CHANNELS_CAPTION = "チャンネル"
 private const val TYPING_PAUSE_MILLISECONDS = 700L
 private val RUSSIAN_NUMBERS = NumberFormat.getIntegerInstance(Locale.forLanguageTag("ru"))
 
@@ -66,6 +67,7 @@ fun ChannelsScreen(
     KeyboardAndList(
         query = query,
         hint = stringResource(R.string.channel_search_hint),
+        caption = CHANNELS_CAPTION,
         firstKeyFocus = firstKeyFocus,
         onQueryEdit = { edit -> query = edit(query) },
         isForChannel = true,

@@ -4,6 +4,7 @@ package app.karaoketv.ui
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val QR_CODE_SIZE = 420.dp
+private const val REPORT_CAPTION = "おしらせ"
 
 /** [problem] — ошибка, показанная на экране; пустая, если человек пришёл с главного экрана. */
 @Composable
@@ -51,12 +53,14 @@ fun ReportScreen(problem: String) {
             qrCodeImage(link, sizePixels)
         }
     }
+    val colors = LocalKaraokeColors.current
     Row(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp),
-        horizontalArrangement = Arrangement.spacedBy(48.dp),
+        modifier = Modifier.fillMaxSize().background(colors.depth).padding(end = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(36.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.size(QR_CODE_SIZE)) {
+        CoverStrip(REPORT_CAPTION)
+        Box(modifier = Modifier.size(QR_CODE_SIZE).hardShadow(colors.cover, 7.dp).background(Color.White)) {
             qrCode?.let { Image(bitmap = it, contentDescription = stringResource(R.string.report_problem)) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

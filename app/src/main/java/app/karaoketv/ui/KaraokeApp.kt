@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.tv.material3.Surface
 import app.karaoketv.R
 import app.karaoketv.storage.ChannelStatus
+import app.karaoketv.storage.ColorTheme
 import app.karaoketv.storage.Song
 import app.karaoketv.storage.SongCatalog
 import app.karaoketv.update.AppUpdater
@@ -25,7 +26,7 @@ import app.karaoketv.update.Release
 import kotlinx.coroutines.launch
 
 @Composable
-fun KaraokeApp(catalog: SongCatalog) {
+fun KaraokeApp(catalog: SongCatalog, theme: ColorTheme, onThemeChange: (ColorTheme) -> Unit) {
     val savedChannels by catalog.channels.collectAsStateWithLifecycle(initialValue = null)
     val songs by catalog.songs.collectAsStateWithLifecycle()
     val savedRecentSongs by catalog.recentSongs.collectAsStateWithLifecycle(initialValue = null)
@@ -155,6 +156,8 @@ fun KaraokeApp(catalog: SongCatalog) {
                         openFolder = null
                         areChannelsOpen = true
                     },
+                    theme = theme,
+                    onThemeChange = onThemeChange,
                     newVersion = release?.version,
                     onUpdateOpen = { rowKey ->
                         selectedRowKey = rowKey

@@ -106,6 +106,7 @@ base64 -i ~/.android/debug.keystore | gh secret set SIGNING_KEYSTORE
 ## Благодарности
 
 - [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) — доступ к YouTube без официального API
+- Шрифты [Dela Gothic One](https://github.com/syakuzen/DelaGothic) и [M PLUS Rounded 1c](https://fonts.google.com/specimen/M+PLUS+Rounded+1c), лицензия [OFL](licenses/OFL.txt)
 - [Best-README-Template](https://github.com/othneildrew/Best-README-Template) — основа этого README
 
 <p align="right">(<a href="#readme-top">наверх</a>)</p>
