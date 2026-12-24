@@ -15,19 +15,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
 private val SHADOW_OFFSET = 4.dp
+private val WIDE_SHADOW_OFFSET = 7.dp
 private val LIFT = 2.dp
 
+/** [hasRestingShadow] — крупная карточка: тень есть всегда, а у выбранной она шире и цветная. */
 @Composable
-fun Modifier.liftedWhenSelected(): Modifier {
+fun Modifier.liftedWhenSelected(hasRestingShadow: Boolean = false): Modifier {
     var isSelected by remember { mutableStateOf(false) }
-    val shadowColor = LocalKaraokeColors.current.cover
+    val colors = LocalKaraokeColors.current
     return this
         .onFocusChanged { isSelected = it.hasFocus }
         .drawBehind {
-            if (!isSelected) return@drawBehind
+            if (!isSelected && !hasRestingShadow) return@drawBehind
+            val offset = (if (isSelected && hasRestingShadow) WIDE_SHADOW_OFFSET else SHADOW_OFFSET).toPx()
             drawRoundRect(
-                color = shadowColor,
-                topLeft = Offset(SHADOW_OFFSET.toPx(), SHADOW_OFFSET.toPx()),
+                color = if (isSelected) colors.cover else colors.ink,
+                topLeft = Offset(offset, offset),
                 size = size,
                 cornerRadius = CornerRadius(CORNER_RADIUS.toPx()),
             )

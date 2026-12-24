@@ -4,6 +4,8 @@ package app.karaoketv.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -36,7 +38,12 @@ import app.karaoketv.youtube.FoundSong
 
 private const val ROWS_ABOVE_FOCUSED = 3
 private const val SECONDS_IN_MINUTE = 60
-private val FOLDER_SPACING = 16.dp
+private val FOLDER_SPACING = 20.dp
+private val FOLDER_WIDTHS = listOf(160.dp, 142.dp, 132.dp)
+private const val WELCOME_CAPTION = "はじめまして"
+private const val SEARCH_CAPTION = "うたをさがす"
+private const val YOUTUBE_CAPTION = "ユーチューブ"
+private const val VOICE_CAPTION = "マイク"
 
 private sealed interface ListRow {
     val key: String
@@ -59,6 +66,7 @@ private sealed interface ListRow {
         override val key = "report"
     }
     data class Folders(override val key: String, val songs: Map<SongFolder, List<Song>>) : ListRow
+    data class NoticeRow(override val key: String, val textResource: Int) : ListRow
 }
 
 /**
@@ -194,8 +202,19 @@ fun SearchScreen(
 
     BackHandler(enabled = voiceInput?.status == VoiceStatus.LISTENING) { voiceInput?.cancel() }
 
+    val caption = when {
+        voiceInput?.status == VoiceStatus.LISTENING -> VOICE_CAPTION
+        isOnYouTube -> YOUTUBE_CAPTION
+        searchResult.text.isNotBlank() -> SEARCH_CAPTION
+        openFolder != null -> openFolder.caption
+        channelsByUrl.isEmpty() -> WELCOME_CAPTION
+        else -> SEARCH_CAPTION
+    }
+
     KeyboardAndList(
         query = shownText,
+        caption = caption,
+        isOnLandscape = searchResult.text.isBlank() && openFolder == null,
         hint = stringResource((voiceInput?.status ?: VoiceStatus.IDLE).hint),
         firstKeyFocus = firstKeyFocus,
         onQueryEdit = { edit ->
@@ -231,12 +250,17 @@ fun SearchScreen(
             val youTubeModifier = if (row == firstYouTubeRow) Modifier.focusRequester(youTubeFocus) else Modifier
             when (row) {
                 is ListRow.Title -> ListTitle(stringResource(row.textResource))
-                is ListRow.Folders -> Row(horizontalArrangement = Arrangement.spacedBy(FOLDER_SPACING)) {
-                    row.songs.forEach { (folder, folderSongs) ->
+                is ListRow.NoticeRow -> Notice(stringResource(row.textResource), Modifier.fillMaxWidth())
+                is ListRow.Folders -> Row(
+                    modifier = Modifier.padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(FOLDER_SPACING),
+                ) {
+                    row.songs.entries.forEachIndexed { index, (folder, folderSongs) ->
                         FolderCard(
                             title = stringResource(folder.title),
                             details = stringResource(R.string.channel_songs, folderSongs.size),
-                            pictureUrls = folderSongs.map(Song::pictureUrl),
+                            cover = folder.cover,
+                            width = FOLDER_WIDTHS[index],
                             onClick = { switchFolder(from = null, to = folder) },
                             modifier = if (folder == focusedFolder) Modifier.focusRequester(folderFocus) else Modifier,
                             onLongClick = { onFolderPlay(folder) },
@@ -245,7 +269,8 @@ fun SearchScreen(
                     FolderCard(
                         title = stringResource(R.string.channels),
                         details = stringResource(R.string.channel_count, channelsByUrl.size),
-                        pictureUrls = channelsByUrl.values.mapNotNull(Channel::avatarUrl),
+                        cover = R.drawable.cover_channels,
+                        width = FOLDER_WIDTHS[row.songs.size],
                         onClick = onChannelsOpen,
                         modifier = Modifier.focusRequester(channelsFocus),
                     )
@@ -381,7 +406,7 @@ private fun listRows(
         folderSongs.mapTo(this) { ListRow.SongRow("$openFolder:${it.videoId}", it) }
     } else {
         add(ListRow.Folders("folders", folders.filterValues(List<Song>::isNotEmpty)))
-        if (songs?.isEmpty == true) add(ListRow.Title("title:empty", noSongsText))
+        if (songs?.isEmpty == true) add(ListRow.NoticeRow("notice", noSongsText))
         if (newVersion != null) add(ListRow.UpdateRow(newVersion))
         add(ListRow.ThemeRow)
         add(ListRow.ReportRow)

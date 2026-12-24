@@ -22,8 +22,8 @@ fun Modifier.poolBackground(colors: KaraokeColors, width: Dp): Modifier = drawBe
     drawRect(colors.skyTop, size = landscape.copy(height = SKY_TOP_HEIGHT.toPx()))
     drawRect(colors.pool, topLeft = Offset(0f, poolTop), size = landscape.copy(height = POOL_HEIGHT.toPx()))
     listOf(
-        Offset(0.12f, 0.5f) to 0.28f,
-        Offset(0.55f, 0.75f) to 0.32f,
+        Offset(0.23f, 0.5f) to 0.22f,
+        Offset(0.58f, 0.75f) to 0.27f,
     ).forEach { (start, length) ->
         val left = Offset(landscape.width * start.x, poolTop + POOL_HEIGHT.toPx() * start.y)
         drawLine(
