@@ -49,7 +49,7 @@ fun KaraokeApp(catalog: SongCatalog, theme: ColorTheme, onThemeChange: (ColorThe
     val context = LocalContext.current
     val updater = remember { AppUpdater(context) }
     val settings = remember { Settings(context) }
-    var videoEffect by remember { mutableStateOf(settings.videoEffect) }
+    var isKinescopeOn by remember { mutableStateOf(settings.isKinescopeOn) }
     var newRelease by remember { mutableStateOf<Release?>(null) }
     var isUpdateOpen by remember { mutableStateOf(false) }
     var reportedProblem by remember { mutableStateOf<String?>(null) }
@@ -93,7 +93,7 @@ fun KaraokeApp(catalog: SongCatalog, theme: ColorTheme, onThemeChange: (ColorThe
                         channelsByUrl = channelsByUrl,
                         isQueueOpen = isQueueOpen,
                         isFavorite = isFavorite,
-                        videoEffect = videoEffect,
+                        isKinescopeOn = isKinescopeOn,
                         onFavoriteToggle = { catalog.setFavorite(song, !isFavorite) },
                         onQueueOpenChange = { isQueueOpen = it },
                         onSongSelected = { position -> play(queue.copy(position = position)) },
@@ -162,10 +162,10 @@ fun KaraokeApp(catalog: SongCatalog, theme: ColorTheme, onThemeChange: (ColorThe
                     },
                     theme = theme,
                     onThemeChange = onThemeChange,
-                    videoEffect = videoEffect,
-                    onVideoEffectChange = {
-                        videoEffect = it
-                        settings.videoEffect = it
+                    isKinescopeOn = isKinescopeOn,
+                    onKinescopeChange = {
+                        isKinescopeOn = it
+                        settings.isKinescopeOn = it
                     },
                     newVersion = release?.version,
                     onUpdateOpen = { rowKey ->

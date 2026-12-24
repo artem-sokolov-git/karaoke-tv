@@ -34,7 +34,6 @@ import app.karaoketv.search.unknownResult
 import app.karaoketv.storage.Channel
 import app.karaoketv.storage.ColorTheme
 import app.karaoketv.storage.Song
-import app.karaoketv.storage.VideoEffect
 import app.karaoketv.youtube.FoundSong
 
 private const val ROWS_ABOVE_FOCUSED = 3
@@ -63,8 +62,8 @@ private sealed interface ListRow {
     data object ThemeRow : ListRow {
         override val key = "theme"
     }
-    data object VideoEffectRow : ListRow {
-        override val key = "videoEffect"
+    data object KinescopeRow : ListRow {
+        override val key = "kinescope"
     }
     data object ReportRow : ListRow {
         override val key = "report"
@@ -109,8 +108,8 @@ fun SearchScreen(
     onChannelsOpen: () -> Unit,
     theme: ColorTheme,
     onThemeChange: (ColorTheme) -> Unit,
-    videoEffect: VideoEffect,
-    onVideoEffectChange: (VideoEffect) -> Unit,
+    isKinescopeOn: Boolean,
+    onKinescopeChange: (Boolean) -> Unit,
     newVersion: String?,
     onUpdateOpen: (rowKey: String) -> Unit,
     onReport: (rowKey: String) -> Unit,
@@ -315,22 +314,14 @@ fun SearchScreen(
                         icon = { ActionIcon(if (isEvening) R.drawable.moon else R.drawable.sun) },
                     )
                 }
-                ListRow.VideoEffectRow -> {
-                    val (title, action, next) = when (videoEffect) {
-                        VideoEffect.NONE ->
-                            Triple(R.string.effect_none, R.string.effect_none_action, VideoEffect.KINESCOPE)
-                        VideoEffect.KINESCOPE ->
-                            Triple(R.string.effect_kinescope, R.string.effect_kinescope_action, VideoEffect.NEON)
-                        VideoEffect.NEON ->
-                            Triple(R.string.effect_neon, R.string.effect_neon_action, VideoEffect.NONE)
-                    }
-                    TwoLineRow(
-                        title = stringResource(title),
-                        details = stringResource(action),
-                        onClick = { onVideoEffectChange(next) },
-                        icon = { ActionIcon(R.drawable.television) },
-                    )
-                }
+                ListRow.KinescopeRow -> TwoLineRow(
+                    title = stringResource(if (isKinescopeOn) R.string.kinescope_on else R.string.kinescope_off),
+                    details = stringResource(
+                        if (isKinescopeOn) R.string.kinescope_on_action else R.string.kinescope_off_action,
+                    ),
+                    onClick = { onKinescopeChange(!isKinescopeOn) },
+                    icon = { ActionIcon(R.drawable.television) },
+                )
                 ListRow.ReportRow -> TwoLineRow(
                     title = stringResource(R.string.report_problem),
                     details = null,
@@ -436,7 +427,7 @@ private fun listRows(
         if (songs?.isEmpty == true) add(ListRow.NoticeRow("notice", noSongsText))
         if (newVersion != null) add(ListRow.UpdateRow(newVersion))
         add(ListRow.ThemeRow)
-        add(ListRow.VideoEffectRow)
+        add(ListRow.KinescopeRow)
         add(ListRow.ReportRow)
     }
 }

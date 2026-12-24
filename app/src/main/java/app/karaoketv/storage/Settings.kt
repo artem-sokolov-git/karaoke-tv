@@ -6,11 +6,9 @@ import androidx.core.content.edit
 
 private const val REMOTE_HINT_COUNT = "remoteHintCount"
 private const val COLOR_THEME = "colorTheme"
-private const val VIDEO_EFFECT = "videoEffect"
+private const val KINESCOPE = "kinescope"
 
 enum class ColorTheme { EVENING, DAY }
-
-enum class VideoEffect { NONE, KINESCOPE, NEON }
 
 class Settings(context: Context) {
     private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -24,7 +22,8 @@ class Settings(context: Context) {
         get() = ColorTheme.entries.find { it.name == preferences.getString(COLOR_THEME, null) } ?: ColorTheme.EVENING
         set(value) = preferences.edit { putString(COLOR_THEME, value.name) }
 
-    var videoEffect: VideoEffect
-        get() = VideoEffect.entries.find { it.name == preferences.getString(VIDEO_EFFECT, null) } ?: VideoEffect.NONE
-        set(value) = preferences.edit { putString(VIDEO_EFFECT, value.name) }
+    /** Видео выглядит как на старом телевизоре. */
+    var isKinescopeOn: Boolean
+        get() = preferences.getBoolean(KINESCOPE, false)
+        set(value) = preferences.edit { putBoolean(KINESCOPE, value) }
 }

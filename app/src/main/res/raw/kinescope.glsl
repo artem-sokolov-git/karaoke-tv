@@ -1,4 +1,4 @@
-// Кинескоп: выпуклый экран, строки, цветные точки и мягкое свечение.
+// Кинескоп: строки, цветные точки и лёгкий неон — синеватые тени, розоватый свет, свечение.
 // Если внутри видео есть чёрные поля, на них рисуется корпус телевизора, а слова остаются поверх.
 precision highp float;
 
@@ -7,6 +7,11 @@ uniform float uBarWidth;
 varying vec2 vPosition;
 
 const float LINE_HEIGHT = 3.0;
+const vec3 LUMA = vec3(0.299, 0.587, 0.114);
+const vec3 SHADOW = vec3(0.07, 0.04, 0.30);
+const vec3 PINK = vec3(1.0, 0.42, 0.72);
+const vec3 LIGHT = vec3(1.0, 0.96, 0.92);
+const float NEON = 0.22;
 const float ROUNDING = 0.05;
 const vec2 GLOW = vec2(0.003, 0.0053);
 
@@ -44,29 +49,24 @@ vec3 televisionBody(vec2 point, float ratio, float bar) {
 }
 
 void main() {
-    vec2 position = vPosition;
-    float border = 1.0;
-    if (uBarWidth == 0.0) {
-        vec2 screen = vPosition * 2.0 - 1.0;
-        screen *= 1.0 + screen.yx * screen.yx * vec2(0.035, 0.05);
-        position = screen * 0.5 + 0.5;
-        vec2 borders = smoothstep(vec2(0.0), vec2(0.012, 0.02), min(position, 1.0 - position));
-        border = borders.x * borders.y;
-    }
+    vec3 first = frame(vPosition + GLOW);
+    vec3 second = frame(vPosition - GLOW);
+    vec3 third = frame(vPosition + vec2(GLOW.x, -GLOW.y));
+    vec3 fourth = frame(vPosition - vec2(GLOW.x, -GLOW.y));
+    vec3 center = frame(vPosition);
+    vec3 around = (first + second + third + fourth) * 0.25;
+    vec3 color = center * 0.85 + around * 0.4;
 
-    vec3 first = frame(position + GLOW);
-    vec3 second = frame(position - GLOW);
-    vec3 third = frame(position + vec2(GLOW.x, -GLOW.y));
-    vec3 fourth = frame(position - vec2(GLOW.x, -GLOW.y));
-    vec3 center = frame(position);
-    vec3 color = center * 0.85 + (first + second + third + fourth) * 0.1;
+    float luma = dot(color, LUMA);
+    vec3 tone = mix(mix(SHADOW, PINK, smoothstep(0.0, 0.6, luma)), LIGHT, smoothstep(0.55, 1.0, luma));
+    color = mix(color, tone, NEON) + max(around - 0.5, 0.0) * vec3(0.25, 0.08, 0.3);
 
     color *= 0.86 + 0.14 * sin(gl_FragCoord.y / LINE_HEIGHT * 6.2832);
     float stripe = mod(floor(gl_FragCoord.x), 3.0);
     color *= stripe < 0.5 ? vec3(1.22, 0.88, 0.88) : stripe < 1.5 ? vec3(0.88, 1.22, 0.88) : vec3(0.88, 0.88, 1.22);
 
     vec2 edge = vPosition - 0.5;
-    color *= 1.08 * border * (1.0 - dot(edge, edge) * 0.55);
+    color *= 1.08 * (1.0 - dot(edge, edge) * 0.55);
 
     if (uBarWidth > 0.0) {
         float ratio = 1.7778;

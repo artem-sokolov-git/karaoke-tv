@@ -49,7 +49,6 @@ import app.karaoketv.player.SPEED_STEP_PERCENT
 import app.karaoketv.player.SongPlayer
 import app.karaoketv.storage.Channel
 import app.karaoketv.storage.Settings
-import app.karaoketv.storage.VideoEffect
 import app.karaoketv.youtube.SongStreamLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -100,7 +99,7 @@ fun PlayerScreen(
     queue: SongQueue,
     channelsByUrl: Map<String, Channel>,
     isFavorite: Boolean,
-    videoEffect: VideoEffect,
+    isKinescopeOn: Boolean,
     isQueueOpen: Boolean,
     onFavoriteToggle: () -> Unit,
     onQueueOpenChange: (Boolean) -> Unit,
@@ -121,7 +120,7 @@ fun PlayerScreen(
     }
     val songDetails = listOfNotNull(channelName, position).joinToString(" · ").ifEmpty { null }
     val context = LocalContext.current
-    val songPlayer = remember { SongPlayer(context, videoEffect) }
+    val songPlayer = remember { SongPlayer(context, isKinescopeOn) }
     val settings = remember { Settings(context) }
     var isLoading by remember { mutableStateOf(true) }
     var isOldFormat by remember { mutableStateOf(false) }
@@ -298,7 +297,7 @@ fun PlayerScreen(
             .focusRequester(focusRequester)
             .focusable(),
     ) {
-        val isInTelevision = isOldFormat && videoEffect == VideoEffect.KINESCOPE
+        val isInTelevision = isOldFormat && isKinescopeOn
         if (isInTelevision) Box(modifier = Modifier.fillMaxSize().televisionBody())
         AndroidView(
             modifier = Modifier.fillMaxSize().padding(if (isInTelevision) TELEVISION_SCREEN else PaddingValues()),

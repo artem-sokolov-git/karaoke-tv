@@ -12,13 +12,12 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.util.EventLogger
-import app.karaoketv.storage.VideoEffect
 import app.karaoketv.youtube.SongStreams
 
 private const val SEEK_STEP_MILLISECONDS = 10_000L
 
 @OptIn(UnstableApi::class)
-class SongPlayer(context: Context, private val videoEffect: VideoEffect) {
+class SongPlayer(context: Context, private val isKinescopeOn: Boolean) {
     private val exoPlayer = ExoPlayer.Builder(context)
         .setSeekBackIncrementMs(SEEK_STEP_MILLISECONDS)
         .setSeekForwardIncrementMs(SEEK_STEP_MILLISECONDS)
@@ -26,7 +25,7 @@ class SongPlayer(context: Context, private val videoEffect: VideoEffect) {
         .apply {
             addAnalyticsListener(EventLogger())
             playWhenReady = true
-            videoEffect.toShaderEffect()?.let { setVideoEffects(listOf(it)) }
+            if (isKinescopeOn) setVideoEffects(listOf(KinescopeEffect()))
         }
 
     val player: Player get() = exoPlayer
@@ -61,7 +60,7 @@ class SongPlayer(context: Context, private val videoEffect: VideoEffect) {
     fun frameReport(): String? {
         val counters = exoPlayer.videoDecoderCounters ?: return null
         counters.ensureUpdated()
-        return "видео ${exoPlayer.videoFormat?.height}p, эффект $videoEffect, кадров показано ${counters.renderedOutputBufferCount}, " +
+        return "видео ${exoPlayer.videoFormat?.height}p, кинескоп ${if (isKinescopeOn) "включён" else "выключен"}, кадров показано ${counters.renderedOutputBufferCount}, " +
             "пропущено ${counters.droppedBufferCount}"
     }
 
