@@ -1,4 +1,5 @@
-<resources>
+<!-- Знак многоточия в нашем шрифте стоит посередине строки, поэтому вместо него три точки. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="TypographyEllipsis">
     <string name="app_name">Караоке</string>
     <string name="tuning_pitch">Тон</string>
     <string name="tuning_speed">Скорость</string>
