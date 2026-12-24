@@ -1,9 +1,10 @@
-/** Видеоэффект «кассета VHS»: каждый кадр проходит через шейдер на видеочипе. */
+/** Эффекты видео: каждый кадр проходит через шейдер на видеочипе. */
 package app.karaoketv.player
 
 import android.content.Context
 import android.opengl.GLES20
 import androidx.annotation.OptIn
+import androidx.annotation.RawRes
 import androidx.media3.common.VideoFrameProcessingException
 import androidx.media3.common.util.GlProgram
 import androidx.media3.common.util.GlUtil
@@ -12,21 +13,27 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import app.karaoketv.R
+import app.karaoketv.storage.VideoEffect
 
-/** Кассете чёткость не нужна, а маленький кадр приставка обрабатывает быстрее. */
-private const val MAX_HEIGHT = 720
-private const val TIME_LOOP_MICROSECONDS = 100_000_000L
-private const val MICROSECONDS_IN_SECOND = 1_000_000f
+/** Одна высота для любого видео: приставке легче, а строки кинескопа всегда одной толщины. */
+private const val FRAME_HEIGHT = 720
 private const val CORNER_COUNT = 4
 
 @OptIn(UnstableApi::class)
-class VhsEffect : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean) = VhsShaderProgram(context, useHdr)
+fun VideoEffect.toShaderEffect(): ShaderEffect? = when (this) {
+    VideoEffect.NONE -> null
+    VideoEffect.KINESCOPE -> ShaderEffect(R.raw.kinescope)
+    VideoEffect.NEON -> ShaderEffect(R.raw.neon)
 }
 
 @OptIn(UnstableApi::class)
-class VhsShaderProgram(context: Context, useHdr: Boolean) : BaseGlShaderProgram(useHdr, 1) {
-    private val program = GlProgram(context, R.raw.vhs_vertex, R.raw.vhs_fragment).apply {
+class ShaderEffect(@param:RawRes private val shader: Int) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean) = ShaderEffectProgram(context, shader, useHdr)
+}
+
+@OptIn(UnstableApi::class)
+class ShaderEffectProgram(context: Context, @RawRes shader: Int, useHdr: Boolean) : BaseGlShaderProgram(useHdr, 1) {
+    private val program = GlProgram(context, R.raw.video_vertex, shader).apply {
         setBufferAttribute(
             "aFramePosition",
             GlUtil.getNormalizedCoordinateBounds(),
@@ -34,18 +41,13 @@ class VhsShaderProgram(context: Context, useHdr: Boolean) : BaseGlShaderProgram(
         )
     }
 
-    override fun configure(inputWidth: Int, inputHeight: Int): Size =
-        if (inputHeight <= MAX_HEIGHT) {
-            Size(inputWidth, inputHeight)
-        } else {
-            Size(inputWidth * MAX_HEIGHT / inputHeight, MAX_HEIGHT)
-        }
+    override fun configure(inputWidth: Int, inputHeight: Int) =
+        Size(inputWidth * FRAME_HEIGHT / inputHeight, FRAME_HEIGHT)
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
         try {
             program.use()
             program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
-            program.setFloatUniform("uTime", presentationTimeUs % TIME_LOOP_MICROSECONDS / MICROSECONDS_IN_SECOND)
             program.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, CORNER_COUNT)
             GlUtil.checkGlError()
