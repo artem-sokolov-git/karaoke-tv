@@ -35,6 +35,7 @@
 - Песни из выбранных вами каналов YouTube с караоке-версиями; если там нужной нет, тот же поиск находит её на всём YouTube.
 - Поиск голосом или с пульта.
 - Недавние песни, избранное и очередь.
+- Новые версии приложение находит само и показывает, что изменилось.
 - Работает на Android TV и Fire TV, Android 8 и новее.
 
 ### На чём сделано
@@ -74,11 +75,11 @@ APK появится в `app/build/outputs/apk/release/app-release.apk`. Для 
 base64 -i ~/.android/debug.keystore | gh secret set SIGNING_KEYSTORE
 ```
 
-Выпуск версии:
+Выпуск версии: поднимите `versionCode` и `versionName`, опишите изменения в [CHANGELOG.md](CHANGELOG.md) и отправьте тег. Описание попадёт в Releases и на экран обновления в приложении, без него выпуск не соберётся.
 
 ```bash
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 <p align="right">(<a href="#readme-top">наверх</a>)</p>
@@ -96,6 +97,7 @@ git push origin v0.3.0
 - [x] Поиск песен на YouTube
 - [x] Журнал и понятные ошибки
 - [x] Сообщение о проблеме через QR-код
+- [x] Обновление из приложения
 - [ ] Вступление в приложении: как пользоваться
 
 <p align="right">(<a href="#readme-top">наверх</a>)</p>

@@ -1,4 +1,4 @@
-/** Переходы между поиском, каналами, плеером и сообщением о проблеме. */
+/** Переходы между поиском, каналами, плеером, обновлением и сообщением о проблеме. */
 package app.karaoketv.ui
 
 import androidx.activity.compose.BackHandler
@@ -11,12 +11,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.tv.material3.Surface
 import app.karaoketv.R
 import app.karaoketv.storage.ChannelStatus
 import app.karaoketv.storage.Song
 import app.karaoketv.storage.SongCatalog
+import app.karaoketv.update.AppUpdater
+import app.karaoketv.update.Release
+import kotlinx.coroutines.launch
 
 @Composable
 fun KaraokeApp(catalog: SongCatalog) {
@@ -37,12 +43,22 @@ fun KaraokeApp(catalog: SongCatalog) {
     var playedFolder by remember { mutableStateOf<SongFolder?>(null) }
     var areChannelsOpen by remember { mutableStateOf(false) }
     var isReturnFromChannels by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val updater = remember { AppUpdater(context) }
+    var newRelease by remember { mutableStateOf<Release?>(null) }
+    var isUpdateOpen by remember { mutableStateOf(false) }
     var reportedProblem by remember { mutableStateOf<String?>(null) }
 
     fun play(queue: SongQueue) {
         songQueue = queue
         isReturnFromChannels = false
         catalog.markPlayed(queue.current)
+    }
+
+    // Приложение может жить в фоне неделями, поэтому выпуск проверяется при каждом возвращении на экран.
+    LifecycleStartEffect(updater) {
+        val check = lifecycleScope.launch { updater.findNewRelease()?.let { newRelease = it } }
+        onStopOrDispose { check.cancel() }
     }
 
     Surface(modifier = Modifier.fillMaxSize()) {
@@ -52,10 +68,15 @@ fun KaraokeApp(catalog: SongCatalog) {
         val folders = mapOf(SongFolder.RECENT to recentSongs, SongFolder.FAVORITE to favoriteSongs)
         val queue = songQueue
         val problem = reportedProblem
+        val release = newRelease
         when {
             problem != null -> {
                 BackHandler { reportedProblem = null }
                 ReportScreen(problem)
+            }
+            isUpdateOpen && release != null -> {
+                BackHandler { isUpdateOpen = false }
+                UpdateScreen(release, updater)
             }
             queue != null -> {
                 val song = queue.current
@@ -131,6 +152,12 @@ fun KaraokeApp(catalog: SongCatalog) {
                         playedFolder = null
                         openFolder = null
                         areChannelsOpen = true
+                    },
+                    newVersion = release?.version,
+                    onUpdateOpen = { rowKey ->
+                        selectedRowKey = rowKey
+                        playedFolder = null
+                        isUpdateOpen = true
                     },
                     onReport = { rowKey ->
                         selectedRowKey = rowKey
