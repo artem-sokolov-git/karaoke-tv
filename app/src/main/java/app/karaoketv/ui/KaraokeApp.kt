@@ -41,7 +41,8 @@ fun KaraokeApp(catalog: SongCatalog) {
     var isQueueOpen by remember { mutableStateOf(false) }
     var selectedRowKey by remember { mutableStateOf<String?>(null) }
     var playedFolder by remember { mutableStateOf<SongFolder?>(null) }
-    var areChannelsOpen by remember { mutableStateOf(false) }
+    // Null до первого выбора человека: без каналов приложение начинает с их поиска, но не удерживает на нём.
+    var areChannelsOpen by remember { mutableStateOf<Boolean?>(null) }
     var isReturnFromChannels by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val updater = remember { AppUpdater(context) }
@@ -96,8 +97,8 @@ fun KaraokeApp(catalog: SongCatalog) {
                     )
                 }
             }
-            areChannelsOpen || channels.isEmpty() -> {
-                BackHandler(enabled = channels.isNotEmpty()) {
+            areChannelsOpen ?: channels.isEmpty() -> {
+                BackHandler {
                     areChannelsOpen = false
                     isReturnFromChannels = true
                 }
@@ -127,6 +128,7 @@ fun KaraokeApp(catalog: SongCatalog) {
                     returnFolder = playedFolder,
                     isReturnFromChannels = isReturnFromChannels,
                     noSongsText = when {
+                        channels.isEmpty() -> R.string.no_channels
                         ChannelStatus.LOADING in statuses.values -> R.string.songs_loading
                         ChannelStatus.FAILED in statuses.values -> R.string.songs_unavailable
                         else -> R.string.no_songs

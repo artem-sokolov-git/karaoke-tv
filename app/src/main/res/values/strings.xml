@@ -45,6 +45,7 @@
     <string name="key_russian">АБВ</string>
     <string name="key_space">Пробел</string>
     <string name="key_erase">Стереть</string>
+    <string name="no_channels">Каналов пока нет. Добавьте их в папке «Каналы», и песни появятся в поиске</string>
     <string name="no_songs">В ваших каналах не нашлось караоке</string>
     <string name="voice">Голос</string>
     <string name="voice_listening">Говорите…</string>
