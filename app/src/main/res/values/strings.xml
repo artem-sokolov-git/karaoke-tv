@@ -34,6 +34,7 @@
     <string name="search_hint">Поиск песни</string>
     <string name="recent_songs">Недавние</string>
     <string name="favorite_songs">Избранное</string>
+    <string name="play_folder">Включить все подряд</string>
     <string name="favorite">В избранном</string>
     <string name="song_queue">Очередь: %1$d из %2$d</string>
     <string name="now_playing">Сейчас играет</string>

@@ -40,6 +40,7 @@ private sealed interface ListRow {
     val key: String
 
     data class Title(override val key: String, val textResource: Int) : ListRow
+    data class PlayFolderRow(override val key: String, val folder: SongFolder, val songCount: Int) : ListRow
     data class SongRow(override val key: String, val song: Song) : ListRow
     data class FoundSongRow(override val key: String, val found: FoundSong) : ListRow
     data class SuggestionRow(override val key: String, val text: String) : ListRow
@@ -65,7 +66,8 @@ data class SongQuery(val text: String = "", val isOnYouTube: Boolean = false, va
  * [selectedRowKey] — строка, с которой песню запустили в прошлый раз: на неё возвращается фокус.
  * [returnFolder] — папка, которую слушали целиком: фокус возвращается на её карточку.
  * [isReturnFromChannels] — фокус возвращается на папку каналов.
- * Удержание песни добавляет её в избранное или убирает оттуда, удержание папки включает все её песни.
+ * Удержание песни добавляет её в избранное или убирает оттуда, удержание папки и первая строка
+ * внутри неё включают все её песни.
  * [songs] — null, пока поиск готовится после запуска.
  * [noSongsText] — объяснение, почему песен нет.
  * [newVersion] — выпуск, до которого можно обновиться.
@@ -276,8 +278,15 @@ fun SearchScreen(
                         mark = if (isFavorite) ({ FavoriteIcon() }) else null,
                     )
                 }
+                is ListRow.PlayFolderRow -> TwoLineRow(
+                    title = stringResource(R.string.play_folder),
+                    details = stringResource(R.string.channel_songs, row.songCount),
+                    onClick = { onFolderPlay(row.folder) },
+                    modifier = Modifier.focusRequester(folderFocus),
+                    icon = { PlayIcon() },
+                )
                 is ListRow.SongRow -> {
-                    val isFirstInFolder = openFolder != null && row == rows.first { it is ListRow.SongRow }
+                    val isFirstInFolder = openFolder != null && row == rows.first { it !is ListRow.Title }
                     val isReturnRow = returnRowIndex >= 0 && row.key == selectedRowKey
                     val isFavorite = row.song.videoId in favoriteIds
                     TwoLineRow(
@@ -344,7 +353,9 @@ private fun listRows(
         }
     } else if (openFolder != null) {
         add(ListRow.Title("title:$openFolder", openFolder.title))
-        folders.getValue(openFolder).mapTo(this) { ListRow.SongRow("$openFolder:${it.videoId}", it) }
+        val folderSongs = folders.getValue(openFolder)
+        if (folderSongs.size > 1) add(ListRow.PlayFolderRow("play:$openFolder", openFolder, folderSongs.size))
+        folderSongs.mapTo(this) { ListRow.SongRow("$openFolder:${it.videoId}", it) }
     } else {
         add(ListRow.Folders("folders", folders.filterValues(List<Song>::isNotEmpty)))
         if (songs?.isEmpty == true) add(ListRow.Title("title:empty", noSongsText))

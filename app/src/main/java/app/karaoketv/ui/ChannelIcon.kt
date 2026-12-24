@@ -1,4 +1,4 @@
-/** Круглая картинка канала или песни; пока её нет, видна первая буква названия. */
+/** Картинки строк списка: канал, песня, запуск папки. Пока картинки канала нет, видна первая буква названия. */
 package app.karaoketv.ui
 
 import androidx.compose.foundation.background
@@ -11,9 +11,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import app.karaoketv.R
 import app.karaoketv.storage.Channel
 import app.karaoketv.storage.Song
 import coil3.compose.AsyncImage
@@ -24,6 +27,15 @@ private val ICON_SIZE = 32.dp
 @Composable
 fun SongIcon(song: Song, channel: Channel?) {
     if (channel != null) ChannelIcon(channel.name, channel.avatarUrl) else ChannelIcon(song.name, song.pictureUrl)
+}
+
+@Composable
+fun PlayIcon() {
+    Icon(
+        painter = painterResource(R.drawable.play),
+        contentDescription = null,
+        modifier = Modifier.size(ICON_SIZE),
+    )
 }
 
 @Composable
