@@ -11,9 +11,8 @@ const vec3 LIGHT = vec3(1.0, 0.96, 0.92);
 const vec2 NEAR = vec2(0.006, 0.0107);
 const vec2 FAR = vec2(0.0084, 0.015);
 
-// Плеер отдаёт линейный свет, а цвета подобраны для глаза, то есть после гаммы.
 vec3 frame(vec2 position) {
-    return sqrt(texture2D(uTexSampler, clamp(position, 0.0, 1.0)).rgb);
+    return texture2D(uTexSampler, clamp(position, 0.0, 1.0)).rgb;
 }
 
 void main() {
@@ -26,12 +25,11 @@ void main() {
         frame(vPosition + vec2(0.0, NEAR.y)) + frame(vPosition - vec2(0.0, NEAR.y));
     vec3 far = frame(vPosition + FAR) + frame(vPosition - FAR) +
         frame(vPosition + vec2(FAR.x, -FAR.y)) + frame(vPosition - vec2(FAR.x, -FAR.y));
-    vec3 glow = max(max(near, far) * 0.25 - 0.6, 0.0);
+    vec3 glow = max(max(near, far) * 0.25 - 0.5, 0.0);
 
-    color = mix(color, tone, 0.42) + glow * vec3(0.4, 0.12, 0.45);
+    color = mix(color, tone, 0.5) + glow * vec3(0.55, 0.22, 0.6);
     vec2 edge = vPosition - 0.5;
     color *= 1.0 - dot(edge, edge) * 0.6;
 
-    color = clamp(color, 0.0, 1.0);
-    gl_FragColor = vec4(color * color, 1.0);
+    gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
