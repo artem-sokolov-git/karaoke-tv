@@ -20,6 +20,7 @@ import app.karaoketv.R
 import app.karaoketv.storage.ChannelStatus
 import app.karaoketv.storage.ColorTheme
 import app.karaoketv.storage.Song
+import app.karaoketv.storage.Settings
 import app.karaoketv.storage.SongCatalog
 import app.karaoketv.update.AppUpdater
 import app.karaoketv.update.Release
@@ -47,6 +48,8 @@ fun KaraokeApp(catalog: SongCatalog, theme: ColorTheme, onThemeChange: (ColorThe
     var isReturnFromChannels by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val updater = remember { AppUpdater(context) }
+    val settings = remember { Settings(context) }
+    var isVhsOn by remember { mutableStateOf(settings.isVhsOn) }
     var newRelease by remember { mutableStateOf<Release?>(null) }
     var isUpdateOpen by remember { mutableStateOf(false) }
     var reportedProblem by remember { mutableStateOf<String?>(null) }
@@ -90,6 +93,7 @@ fun KaraokeApp(catalog: SongCatalog, theme: ColorTheme, onThemeChange: (ColorThe
                         channelsByUrl = channelsByUrl,
                         isQueueOpen = isQueueOpen,
                         isFavorite = isFavorite,
+                        isVhsOn = isVhsOn,
                         onFavoriteToggle = { catalog.setFavorite(song, !isFavorite) },
                         onQueueOpenChange = { isQueueOpen = it },
                         onSongSelected = { position -> play(queue.copy(position = position)) },
@@ -158,6 +162,11 @@ fun KaraokeApp(catalog: SongCatalog, theme: ColorTheme, onThemeChange: (ColorThe
                     },
                     theme = theme,
                     onThemeChange = onThemeChange,
+                    isVhsOn = isVhsOn,
+                    onVhsChange = {
+                        isVhsOn = it
+                        settings.isVhsOn = it
+                    },
                     newVersion = release?.version,
                     onUpdateOpen = { rowKey ->
                         selectedRowKey = rowKey

@@ -94,6 +94,7 @@ fun PlayerScreen(
     queue: SongQueue,
     channelsByUrl: Map<String, Channel>,
     isFavorite: Boolean,
+    isVhsOn: Boolean,
     isQueueOpen: Boolean,
     onFavoriteToggle: () -> Unit,
     onQueueOpenChange: (Boolean) -> Unit,
@@ -114,7 +115,7 @@ fun PlayerScreen(
     }
     val songDetails = listOfNotNull(channelName, position).joinToString(" · ").ifEmpty { null }
     val context = LocalContext.current
-    val songPlayer = remember { SongPlayer(context) }
+    val songPlayer = remember { SongPlayer(context, isVhsOn) }
     val settings = remember { Settings(context) }
     var isLoading by remember { mutableStateOf(true) }
     var isPaused by remember { mutableStateOf(false) }
@@ -206,7 +207,10 @@ fun PlayerScreen(
             }
         }
         songPlayer.player.addListener(listener)
-        onDispose { songPlayer.release() }
+        onDispose {
+            songPlayer.frameReport()?.let { Journal.event("player", "$songDescription: $it") }
+            songPlayer.release()
+        }
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {

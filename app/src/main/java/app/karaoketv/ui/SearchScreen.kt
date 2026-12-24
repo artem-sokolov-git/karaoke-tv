@@ -62,6 +62,9 @@ private sealed interface ListRow {
     data object ThemeRow : ListRow {
         override val key = "theme"
     }
+    data object VhsRow : ListRow {
+        override val key = "vhs"
+    }
     data object ReportRow : ListRow {
         override val key = "report"
     }
@@ -105,6 +108,8 @@ fun SearchScreen(
     onChannelsOpen: () -> Unit,
     theme: ColorTheme,
     onThemeChange: (ColorTheme) -> Unit,
+    isVhsOn: Boolean,
+    onVhsChange: (Boolean) -> Unit,
     newVersion: String?,
     onUpdateOpen: (rowKey: String) -> Unit,
     onReport: (rowKey: String) -> Unit,
@@ -309,6 +314,12 @@ fun SearchScreen(
                         icon = { ActionIcon(if (isEvening) R.drawable.moon else R.drawable.sun) },
                     )
                 }
+                ListRow.VhsRow -> TwoLineRow(
+                    title = stringResource(if (isVhsOn) R.string.vhs_on else R.string.vhs_off),
+                    details = stringResource(if (isVhsOn) R.string.vhs_on_action else R.string.vhs_off_action),
+                    onClick = { onVhsChange(!isVhsOn) },
+                    icon = { ActionIcon(R.drawable.cassette) },
+                )
                 ListRow.ReportRow -> TwoLineRow(
                     title = stringResource(R.string.report_problem),
                     details = null,
@@ -414,6 +425,7 @@ private fun listRows(
         if (songs?.isEmpty == true) add(ListRow.NoticeRow("notice", noSongsText))
         if (newVersion != null) add(ListRow.UpdateRow(newVersion))
         add(ListRow.ThemeRow)
+        add(ListRow.VhsRow)
         add(ListRow.ReportRow)
     }
 }
