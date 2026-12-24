@@ -10,6 +10,15 @@
     <string name="report_problem">Сообщить о проблеме</string>
     <string name="report_steps">Наведите камеру телефона на код. Откроется GitHub с заполненной формой: допишите, что вы делали, и отправьте. Нужен аккаунт GitHub</string>
     <string name="report_contents">Сообщение увидят все. В нём версия приложения, модель устройства и последние ошибки. Ваших поисковых запросов и каналов там нет</string>
+    <string name="update_available">Доступна версия %1$s</string>
+    <string name="update_reason">Что нового и установка</string>
+    <string name="update_title">Новая версия %1$s</string>
+    <string name="update_installed">Сейчас установлена %1$s</string>
+    <string name="update_install">Обновить</string>
+    <string name="update_hint">Каналы и избранное сохранятся</string>
+    <string name="update_downloading">Загружаю… %1$d%%</string>
+    <string name="update_confirm">Подтвердите установку. Если телевизор просит разрешение, включите его для «Караоке» и нажмите «Обновить» ещё раз</string>
+    <string name="update_failed">Не удалось загрузить. Проверьте интернет и попробуйте ещё раз</string>
     <string name="songs_loading">Загружаю песни…</string>
     <string name="songs_unavailable">Не удалось загрузить песни. Проверьте интернет и откройте приложение снова</string>
     <string name="search_hint">Поиск песни</string>

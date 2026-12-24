@@ -46,6 +46,9 @@ private sealed interface ListRow {
     data object YouTubeRow : ListRow {
         override val key = "youtube"
     }
+    data class UpdateRow(val version: String) : ListRow {
+        override val key = "update"
+    }
     data object ReportRow : ListRow {
         override val key = "report"
     }
@@ -65,6 +68,7 @@ data class SongQuery(val text: String = "", val isOnYouTube: Boolean = false, va
  * Удержание песни добавляет её в избранное или убирает оттуда, удержание папки включает все её песни.
  * [songs] — null, пока поиск готовится после запуска.
  * [noSongsText] — объяснение, почему песен нет.
+ * [newVersion] — выпуск, до которого можно обновиться.
  */
 @Composable
 fun SearchScreen(
@@ -84,13 +88,15 @@ fun SearchScreen(
     onSongSelected: (rowKey: String, song: Song) -> Unit,
     onFavoriteChange: (song: Song, isFavorite: Boolean) -> Unit,
     onChannelsOpen: () -> Unit,
+    newVersion: String?,
+    onUpdateOpen: (rowKey: String) -> Unit,
     onReport: (rowKey: String) -> Unit,
 ) {
     val searchResult = remember(songs, query) { songs?.search(query.text) ?: unknownResult(query.text) }
     val isOnYouTube = songs != null && query.text.isNotBlank() && (query.isOnYouTube || searchResult.songs.isEmpty())
     val youTubeResults = if (isOnYouTube) youTubeSearch.resultsFor(query.text) else null
-    val rows = remember(songs, folders, openFolder, searchResult, youTubeResults, noSongsText) {
-        listRows(songs, folders, openFolder, searchResult, youTubeResults, noSongsText)
+    val rows = remember(songs, folders, openFolder, searchResult, youTubeResults, noSongsText, newVersion) {
+        listRows(songs, folders, openFolder, searchResult, youTubeResults, noSongsText, newVersion)
     }
     val firstSuggestion = (youTubeResults as? YouTubeResults.Suggestions)?.texts?.firstOrNull()
     val shownText = firstSuggestion?.let { typedReading(it, query.text) }?.uppercase() ?: searchResult.text
@@ -243,6 +249,12 @@ fun SearchScreen(
                     details = stringResource(R.string.youtube_search_reason),
                     onClick = { searchOnYouTube(query.text) },
                 )
+                is ListRow.UpdateRow -> TwoLineRow(
+                    title = stringResource(R.string.update_available, row.version),
+                    details = stringResource(R.string.update_reason),
+                    onClick = { onUpdateOpen(row.key) },
+                    modifier = if (row.key == selectedRowKey) Modifier.focusRequester(selectedRowFocus) else Modifier,
+                )
                 ListRow.ReportRow -> TwoLineRow(
                     title = stringResource(R.string.report_problem),
                     details = null,
@@ -306,6 +318,7 @@ private fun listRows(
     searchResult: SearchResult,
     youTubeResults: YouTubeResults?,
     noSongsText: Int,
+    newVersion: String?,
 ): List<ListRow> = buildList {
     if (searchResult.text.isNotBlank()) {
         val title = when (youTubeResults) {
@@ -335,6 +348,7 @@ private fun listRows(
     } else {
         add(ListRow.Folders("folders", folders.filterValues(List<Song>::isNotEmpty)))
         if (songs?.isEmpty == true) add(ListRow.Title("title:empty", noSongsText))
+        if (newVersion != null) add(ListRow.UpdateRow(newVersion))
         add(ListRow.ReportRow)
     }
 }
