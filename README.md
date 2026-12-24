@@ -121,7 +121,6 @@ scripts/journal.sh <IP телевизора> [число строк]
 ## Благодарности
 
 - [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) — доступ к YouTube без официального API
-- [SmartTube](https://github.com/yuliskov/SmartTube) — пример приложения YouTube для Android TV
 - [Best-README-Template](https://github.com/othneildrew/Best-README-Template) — основа этого README
 
 <p align="right">(<a href="#readme-top">наверх</a>)</p>
