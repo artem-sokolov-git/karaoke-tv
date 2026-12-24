@@ -49,6 +49,9 @@ private sealed interface ListRow {
     data class UpdateRow(val version: String) : ListRow {
         override val key = "update"
     }
+    data object GuideRow : ListRow {
+        override val key = "guide"
+    }
     data object ReportRow : ListRow {
         override val key = "report"
     }
@@ -90,6 +93,7 @@ fun SearchScreen(
     onChannelsOpen: () -> Unit,
     newVersion: String?,
     onUpdateOpen: (rowKey: String) -> Unit,
+    onGuideOpen: (rowKey: String) -> Unit,
     onReport: (rowKey: String) -> Unit,
 ) {
     val searchResult = remember(songs, query) { songs?.search(query.text) ?: unknownResult(query.text) }
@@ -255,6 +259,12 @@ fun SearchScreen(
                     onClick = { onUpdateOpen(row.key) },
                     modifier = if (row.key == selectedRowKey) Modifier.focusRequester(selectedRowFocus) else Modifier,
                 )
+                ListRow.GuideRow -> TwoLineRow(
+                    title = stringResource(R.string.guide),
+                    details = null,
+                    onClick = { onGuideOpen(row.key) },
+                    modifier = if (row.key == selectedRowKey) Modifier.focusRequester(selectedRowFocus) else Modifier,
+                )
                 ListRow.ReportRow -> TwoLineRow(
                     title = stringResource(R.string.report_problem),
                     details = null,
@@ -349,6 +359,7 @@ private fun listRows(
         add(ListRow.Folders("folders", folders.filterValues(List<Song>::isNotEmpty)))
         if (songs?.isEmpty == true) add(ListRow.Title("title:empty", noSongsText))
         if (newVersion != null) add(ListRow.UpdateRow(newVersion))
+        add(ListRow.GuideRow)
         add(ListRow.ReportRow)
     }
 }
