@@ -17,7 +17,7 @@ import app.karaoketv.youtube.SongStreams
 private const val SEEK_STEP_MILLISECONDS = 10_000L
 
 @OptIn(UnstableApi::class)
-class SongPlayer(context: Context) {
+class SongPlayer(context: Context, private val isKinescopeOn: Boolean) {
     private val exoPlayer = ExoPlayer.Builder(context)
         .setSeekBackIncrementMs(SEEK_STEP_MILLISECONDS)
         .setSeekForwardIncrementMs(SEEK_STEP_MILLISECONDS)
@@ -25,6 +25,7 @@ class SongPlayer(context: Context) {
         .apply {
             addAnalyticsListener(EventLogger())
             playWhenReady = true
+            if (isKinescopeOn) setVideoEffects(listOf(KinescopeEffect()))
         }
 
     val player: Player get() = exoPlayer
@@ -54,6 +55,14 @@ class SongPlayer(context: Context) {
     fun seekBack() = exoPlayer.seekBack()
 
     fun seekForward() = exoPlayer.seekForward()
+
+    /** Успевало ли устройство показывать видео; null, если до видео не дошло. */
+    fun frameReport(): String? {
+        val counters = exoPlayer.videoDecoderCounters ?: return null
+        counters.ensureUpdated()
+        return "видео ${exoPlayer.videoFormat?.height}p, кинескоп ${if (isKinescopeOn) "включён" else "выключен"}, кадров показано ${counters.renderedOutputBufferCount}, " +
+            "пропущено ${counters.droppedBufferCount}"
+    }
 
     fun release() = exoPlayer.release()
 }

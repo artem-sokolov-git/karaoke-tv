@@ -26,6 +26,10 @@
     <string name="theme_evening_action">Нажмите OK, чтобы включить дневную</string>
     <string name="theme_day">Дневная тема</string>
     <string name="theme_day_action">Нажмите OK, чтобы включить вечернюю</string>
+    <string name="kinescope_on">Старый телевизор: включён</string>
+    <string name="kinescope_on_action">Нажмите OK, чтобы вернуть обычное видео</string>
+    <string name="kinescope_off">Старый телевизор: выключен</string>
+    <string name="kinescope_off_action">Нажмите OK, и видео будет как в 80-е</string>
     <string name="report_problem">Сообщить о проблеме</string>
     <string name="report_steps">Наведите камеру телефона на код. Откроется GitHub с заполненной формой: допишите, что вы делали, и отправьте. Нужен аккаунт GitHub</string>
     <string name="report_contents">Сообщение увидят все. В нём версия приложения, модель устройства и последние ошибки. Ваших поисковых запросов и каналов там нет</string>

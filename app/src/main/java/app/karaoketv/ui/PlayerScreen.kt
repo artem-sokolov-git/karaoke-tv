@@ -1,9 +1,11 @@
 /** Экран песни: загрузка, видео на весь экран и управление пультом. */
 package app.karaoketv.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -33,10 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.ui.PlayerView
-import androidx.annotation.StringRes
 import app.karaoketv.R
 import app.karaoketv.diagnostics.Journal
 import app.karaoketv.player.ORIGINAL_SPEED_PERCENT
@@ -48,12 +51,14 @@ import app.karaoketv.storage.Channel
 import app.karaoketv.storage.Settings
 import app.karaoketv.youtube.SongStreamLoader
 import kotlinx.coroutines.CancellationException
-import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import java.io.IOException
 
+/** Видео 4:3 и близкие к нему форматы. */
+private val OLD_FORMAT_RATIOS = 1.2f..1.5f
 private const val MAX_LINK_RELOADS = 3
 private const val ERROR_DISPLAY_MILLISECONDS = 4_000L
 private const val HINT_DISPLAY_MILLISECONDS = 8_000L
@@ -94,6 +99,7 @@ fun PlayerScreen(
     queue: SongQueue,
     channelsByUrl: Map<String, Channel>,
     isFavorite: Boolean,
+    isKinescopeOn: Boolean,
     isQueueOpen: Boolean,
     onFavoriteToggle: () -> Unit,
     onQueueOpenChange: (Boolean) -> Unit,
@@ -114,9 +120,10 @@ fun PlayerScreen(
     }
     val songDetails = listOfNotNull(channelName, position).joinToString(" · ").ifEmpty { null }
     val context = LocalContext.current
-    val songPlayer = remember { SongPlayer(context) }
+    val songPlayer = remember { SongPlayer(context, isKinescopeOn) }
     val settings = remember { Settings(context) }
     var isLoading by remember { mutableStateOf(true) }
+    var isOldFormat by remember { mutableStateOf(false) }
     var isPaused by remember { mutableStateOf(false) }
     var isStartHintShown by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
@@ -190,6 +197,12 @@ fun PlayerScreen(
                 }
             }
 
+            /** С включённым эффектом плеер не сообщает размер видео, поэтому он берётся из описания дорожки. */
+            override fun onTracksChanged(tracks: Tracks) {
+                val format = tracks.groups.find { it.type == C.TRACK_TYPE_VIDEO }?.getTrackFormat(0) ?: return
+                isOldFormat = format.width.toFloat() / format.height in OLD_FORMAT_RATIOS
+            }
+
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 isPaused = !playWhenReady
             }
@@ -206,7 +219,10 @@ fun PlayerScreen(
             }
         }
         songPlayer.player.addListener(listener)
-        onDispose { songPlayer.release() }
+        onDispose {
+            songPlayer.frameReport()?.let { Journal.event("player", "$songDescription: $it") }
+            songPlayer.release()
+        }
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
@@ -281,8 +297,10 @@ fun PlayerScreen(
             .focusRequester(focusRequester)
             .focusable(),
     ) {
+        val isInTelevision = isOldFormat && isKinescopeOn
+        if (isInTelevision) Box(modifier = Modifier.fillMaxSize().televisionBody())
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().padding(if (isInTelevision) TELEVISION_SCREEN else PaddingValues()),
             factory = {
                 PlayerView(it).apply {
                     useController = false

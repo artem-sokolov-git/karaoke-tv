@@ -6,6 +6,7 @@ import androidx.core.content.edit
 
 private const val REMOTE_HINT_COUNT = "remoteHintCount"
 private const val COLOR_THEME = "colorTheme"
+private const val KINESCOPE = "kinescope"
 
 enum class ColorTheme { EVENING, DAY }
 
@@ -20,4 +21,9 @@ class Settings(context: Context) {
     var colorTheme: ColorTheme
         get() = ColorTheme.entries.find { it.name == preferences.getString(COLOR_THEME, null) } ?: ColorTheme.EVENING
         set(value) = preferences.edit { putString(COLOR_THEME, value.name) }
+
+    /** Видео выглядит как на старом телевизоре. */
+    var isKinescopeOn: Boolean
+        get() = preferences.getBoolean(KINESCOPE, false)
+        set(value) = preferences.edit { putBoolean(KINESCOPE, value) }
 }

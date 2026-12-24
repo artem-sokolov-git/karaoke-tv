@@ -16,8 +16,8 @@ android {
         applicationId = "app.karaoketv"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.8.0"
     }
 
     buildTypes {
@@ -48,6 +48,7 @@ dependencies {
     implementation(libs.coil.network)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
+    implementation(libs.media3.effect)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
     implementation(libs.nanojson)
