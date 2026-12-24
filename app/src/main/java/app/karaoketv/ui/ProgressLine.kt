@@ -11,14 +11,14 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 
 private const val UPDATE_MILLISECONDS = 200L
-private val LINE_HEIGHT = 4.dp
-private val TRACK_COLOR = Color.Black.copy(alpha = 0.4f)
+private val LINE_HEIGHT = 14.dp
+private val MARKER_WIDTH = 6.dp
 
 @Composable
 fun ProgressLine(player: Player, modifier: Modifier = Modifier) {
@@ -31,10 +31,13 @@ fun ProgressLine(player: Player, modifier: Modifier = Modifier) {
         }
     }
 
-    val lineColor = LocalKaraokeColors.current.selected
+    val colors = LocalKaraokeColors.current
     Canvas(modifier = modifier.fillMaxWidth().height(LINE_HEIGHT)) {
-        drawRect(TRACK_COLOR)
-        drawRect(lineColor, size = size.copy(width = size.width * progress))
+        val markerWidth = MARKER_WIDTH.toPx()
+        val markerLeft = (size.width - markerWidth) * progress
+        drawRect(colors.ink)
+        drawRect(colors.selected, size = size.copy(width = markerLeft))
+        drawRect(colors.cover, topLeft = Offset(markerLeft, 0f), size = size.copy(width = markerWidth))
     }
 }
 

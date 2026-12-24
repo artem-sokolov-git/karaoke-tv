@@ -1,11 +1,12 @@
-/** Плашка поверх песни: что делают кнопки пульта. */
+/** Красная полоса сверху: что делают кнопки пульта. */
 package app.karaoketv.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -17,6 +18,9 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.karaoketv.R
+
+val REMOTE_HINT_HEIGHT = 84.dp
+private val EDGE_WIDTH = 6.dp
 
 private class RemoteKey(@StringRes val key: Int, @StringRes val action: Int)
 
@@ -30,21 +34,32 @@ private val REMOTE_KEYS = listOf(
 
 @Composable
 fun RemoteHint(modifier: Modifier = Modifier) {
+    val colors = LocalKaraokeColors.current
     Row(
         modifier = modifier
-            .padding(horizontal = 48.dp, vertical = 27.dp)
-            .background(Color.Black.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(32.dp),
+            .fillMaxWidth()
+            .height(REMOTE_HINT_HEIGHT)
+            .background(colors.selected)
+            .padding(bottom = EDGE_WIDTH)
+            .background(colors.cover)
+            .padding(start = 48.dp, end = 48.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom,
     ) {
         REMOTE_KEYS.forEach {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(it.key), style = MaterialTheme.typography.titleMedium, color = Color.White)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = stringResource(it.action),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.7f),
+                    text = stringResource(it.key),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.ink,
+                    modifier = Modifier
+                        .background(colors.paper, RoundedCornerShape(4.dp))
+                        .padding(horizontal = 6.dp, vertical = 3.dp),
                 )
+                Text(stringResource(it.action), style = MaterialTheme.typography.titleSmall, color = Color.White)
             }
         }
     }

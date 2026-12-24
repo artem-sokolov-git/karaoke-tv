@@ -1,6 +1,9 @@
 <resources>
     <string name="app_name">Караоке</string>
-    <string name="tuning_label">Полутона: %1$s · Скорость: %2$d%%</string>
+    <string name="tuning_pitch">Тон</string>
+    <string name="tuning_speed">Скорость</string>
+    <string name="speed_percent">%1$d%%</string>
+    <string name="song_position">%1$d из %2$d</string>
     <string name="remote_pitch">↑ ↓</string>
     <string name="remote_pitch_action">Тональность</string>
     <string name="remote_speed">← →</string>
@@ -10,8 +13,9 @@
     <string name="remote_favorite">Удерживать OK</string>
     <string name="remote_favorite_action">В избранное</string>
     <string name="remote_queue">Удерживать «Назад»</string>
-    <string name="remote_queue_action">Очередь песен</string>
-    <string name="playback_problem">%1$s\n%2$s\nOK — сообщить о проблеме</string>
+    <string name="remote_queue_action">Очередь</string>
+    <string name="problem_next_song">Следующая песня включится сама</string>
+    <string name="problem_report">OK — сообщить о проблеме</string>
     <string name="problem_no_connection">Нет связи с YouTube. Проверьте интернет</string>
     <string name="problem_video_closed">Видео удалено, закрыто или недоступно в этой стране</string>
     <string name="problem_link_rejected">YouTube не отдаёт это видео</string>

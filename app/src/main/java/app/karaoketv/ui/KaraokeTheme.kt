@@ -22,6 +22,7 @@ val CORNER_RADIUS = 6.dp
  * [selected] — только то, что выбрано пультом; [cover] — его тень и голос.
  * [paper] — клавиши и карточки, [haze] — служебные клавиши, [ink] — текст и контуры на них.
  * [depth] — фон списков, остальное рисует пейзаж. [sun] — закат, днём его нет.
+ * [onPool] — текст поверх бассейна.
  */
 class KaraokeColors(
     val sky: Color,
@@ -34,6 +35,7 @@ class KaraokeColors(
     val cloud: Color,
     val palm: Color,
     val sun: Color?,
+    val onPool: Color,
     val paper: Color,
     val haze: Color,
     val cover: Color,
@@ -53,6 +55,7 @@ private val EVENING_COLORS = KaraokeColors(
     cloud = Color(0xFFE8825C),
     palm = Color(0xFF0A1E3B),
     sun = Color(0xFFF0704A),
+    onPool = Color.White,
     paper = Color(0xFFE4E8EE),
     haze = Color(0xFFA9C3D6),
     cover = Color(0xFFC93527),
@@ -69,6 +72,7 @@ private val DAY_COLORS = KaraokeColors(
     cloud = Color.White,
     palm = Color(0xFF0E5C63),
     sun = null,
+    onPool = Color(0xFF14264D),
     paper = Color.White,
     haze = Color(0xFFCFEAF6),
     cover = Color(0xFFD13A2A),

@@ -1,16 +1,12 @@
-/** Экран песни: видео на весь экран и управление пультом. */
+/** Экран песни: загрузка, видео на весь экран и управление пультом. */
 package app.karaoketv.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +29,6 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -41,9 +36,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
-import androidx.tv.material3.LocalContentColor
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import androidx.annotation.StringRes
 import app.karaoketv.R
 import app.karaoketv.diagnostics.Journal
@@ -69,6 +61,10 @@ private const val HINT_DISPLAY_MILLISECONDS = 8_000L
 /** К третьей песне кнопки уже знакомы, дальше подсказка видна только на паузе. */
 private const val SONGS_WITH_HINT = 3
 
+private val SCREEN_SIDE = 48.dp
+private val SCREEN_TOP = 27.dp
+private val LABELS_SPACING = 20.dp
+
 /** Пока очередь открыта, этими кнопками управляют списком, а не песней. */
 private val LIST_KEYS = setOf(
     Key.DirectionUp,
@@ -90,7 +86,7 @@ private class PlaybackProblem(@StringRes val message: Int, val code: String, val
 /**
  * Играет текущую песню очереди; когда она закончилась или недоступна, выбирает следующую.
  * OK ставит песню на паузу, а при ошибке вызывает [onReport]; удержание OK вызывает [onFavoriteToggle].
- * Подсказка про пульт появляется в начале первых песен и на каждой паузе.
+ * Подсказка про пульт и название песни появляются в начале первых песен и на каждой паузе.
  * Очередь показывает кнопка меню, а на пультах без неё — удержание «Назад».
  */
 @Composable
@@ -110,9 +106,17 @@ fun PlayerScreen(
     val playNextSong by rememberUpdatedState {
         if (queue.hasNext) onSongSelected(queue.position + 1)
     }
+    val channelName = channelsByUrl[queue.current.channelUrl]?.name
+    val position = if (queue.songs.size > 1) {
+        stringResource(R.string.song_position, queue.position + 1, queue.songs.size)
+    } else {
+        null
+    }
+    val songDetails = listOfNotNull(channelName, position).joinToString(" · ").ifEmpty { null }
     val context = LocalContext.current
     val songPlayer = remember { SongPlayer(context) }
     val settings = remember { Settings(context) }
+    var isLoading by remember { mutableStateOf(true) }
     var isPaused by remember { mutableStateOf(false) }
     var isStartHintShown by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
@@ -172,6 +176,7 @@ fun PlayerScreen(
     DisposableEffect(songPlayer) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) isLoading = false
                 if (playbackState == Player.STATE_ENDED) playNextSong()
             }
 
@@ -287,22 +292,35 @@ fun PlayerScreen(
                 }
             },
         )
-        ProgressLine(player = songPlayer.player, modifier = Modifier.align(Alignment.BottomCenter))
-        if (!isQueueOpen) {
-            ScreenLabel(
-                text = stringResource(R.string.tuning_label, formatSemitones(semitones), speedPercent),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.align(Alignment.TopEnd),
-                mark = if (isFavorite) ({ FavoriteIcon() }) else null,
+        if (isLoading) {
+            Box(modifier = Modifier.fillMaxSize().poolsideBackground(LocalKaraokeColors.current))
+            if (problem == null) SongLoading(queue.current.name, songDetails)
+        } else {
+            ProgressLine(player = songPlayer.player, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+        val isHintShown = (isPaused || isStartHintShown) && !isQueueOpen && !isLoading && problem == null
+        val labelsTop = if (isHintShown) REMOTE_HINT_HEIGHT + LABELS_SPACING else SCREEN_TOP
+        if (isHintShown) {
+            RemoteHint(modifier = Modifier.align(Alignment.TopCenter))
+            SongLabel(
+                title = queue.current.name,
+                details = songDetails,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = SCREEN_SIDE, top = labelsTop),
             )
         }
-        if ((isPaused || isStartHintShown) && !isQueueOpen && problem == null) {
-            RemoteHint(modifier = Modifier.align(Alignment.BottomCenter))
+        if (!isQueueOpen && !isLoading) {
+            TuningLabels(
+                semitones = semitones,
+                speedPercent = speedPercent,
+                isFavorite = isFavorite,
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = SCREEN_SIDE, top = labelsTop),
+            )
         }
         problem?.let {
-            ScreenLabel(
-                text = stringResource(R.string.playback_problem, stringResource(it.message), it.code),
-                style = MaterialTheme.typography.headlineMedium,
+            ProblemCard(
+                message = stringResource(it.message),
+                code = it.code,
+                isNextSongComing = it.isSongUnavailable && queue.hasNext,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
@@ -316,28 +334,6 @@ fun PlayerScreen(
                 },
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
-        }
-    }
-}
-
-@Composable
-private fun ScreenLabel(
-    text: String,
-    style: TextStyle,
-    modifier: Modifier,
-    mark: (@Composable () -> Unit)? = null,
-) {
-    Row(
-        modifier = modifier
-            .padding(horizontal = 48.dp, vertical = 27.dp)
-            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) {
-            mark?.invoke()
-            Text(text = text, style = style)
         }
     }
 }
@@ -358,10 +354,4 @@ private fun loadingProblem(error: Exception): PlaybackProblem {
         is IllegalStateException -> PlaybackProblem(R.string.problem_no_format, code, isSongUnavailable = true)
         else -> PlaybackProblem(R.string.problem_unknown, code, isSongUnavailable = true)
     }
-}
-
-private fun formatSemitones(semitones: Int): String = when {
-    semitones > 0 -> "+$semitones"
-    semitones < 0 -> "−${-semitones}"
-    else -> "0"
 }

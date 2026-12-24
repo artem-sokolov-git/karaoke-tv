@@ -24,7 +24,8 @@ import app.karaoketv.R
 import app.karaoketv.storage.Channel
 import app.karaoketv.storage.Song
 
-private val PANEL_WIDTH = 440.dp
+private val PANEL_WIDTH = 480.dp
+private val EDGE_WIDTH = 8.dp
 private const val SONGS_ABOVE_CURRENT = 2
 
 data class SongQueue(val songs: List<Song>, val position: Int = 0) {
@@ -48,8 +49,10 @@ fun QueuePanel(
         modifier = modifier
             .fillMaxHeight()
             .width(PANEL_WIDTH)
+            .background(LocalKaraokeColors.current.selected)
+            .padding(start = EDGE_WIDTH)
             .background(LocalKaraokeColors.current.depth)
-            .padding(start = 16.dp, end = 32.dp, top = 27.dp),
+            .padding(start = 12.dp, end = 40.dp, top = 27.dp),
     ) {
         ListTitle(stringResource(R.string.song_queue, queue.position + 1, queue.songs.size))
         LazyColumn(

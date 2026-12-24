@@ -1,4 +1,4 @@
-/** Как выглядит выбранное пультом: приподнято и отбрасывает жёсткую цветную тень. */
+/** Жёсткие тени без размытия: у выбранного пультом, у карточек и плашек. */
 package app.karaoketv.ui
 
 import androidx.compose.runtime.Composable
@@ -11,14 +11,20 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private val SHADOW_OFFSET = 4.dp
 private val WIDE_SHADOW_OFFSET = 7.dp
 private val LIFT = 2.dp
 
-/** [hasRestingShadow] — крупная карточка: тень есть всегда, а у выбранной она шире и цветная. */
+fun Modifier.hardShadow(color: Color, offset: Dp = SHADOW_OFFSET): Modifier = drawBehind {
+    drawRect(color, topLeft = Offset(offset.toPx(), offset.toPx()), size = size)
+}
+
+/** Выбранное пультом приподнято и отбрасывает цветную тень. [hasRestingShadow] — крупная карточка: тень есть всегда, а у выбранной она шире и цветная. */
 @Composable
 fun Modifier.liftedWhenSelected(hasRestingShadow: Boolean = false): Modifier {
     var isSelected by remember { mutableStateOf(false) }

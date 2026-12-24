@@ -13,8 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -29,9 +27,7 @@ import coil3.compose.AsyncImage
 private val ICON_SIZE = 40.dp
 private val ACTION_SIZE = 24.dp
 private val LABEL_SIZE = 24.dp
-private val RECORD_COLOR = Color(0xFF0A1328)
-private val RECORD_EDGE_COLOR = Color(0xFF6F86B5)
-private val GROOVE_COLOR = Color(0xFF3A4A70)
+private val GROOVES = listOf(0.76f)
 
 /** [channel] равен null, если песня найдена на YouTube и её канал не добавлен: тогда видна картинка песни. */
 @Composable
@@ -54,7 +50,7 @@ fun ActionIcon(@DrawableRes picture: Int) {
 @Composable
 fun ChannelIcon(channelName: String, avatarUrl: String?) {
     Box(
-        modifier = Modifier.size(ICON_SIZE).drawBehind { drawRecord() },
+        modifier = Modifier.size(ICON_SIZE).drawBehind { drawRecord(GROOVES) },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -64,12 +60,6 @@ fun ChannelIcon(channelName: String, avatarUrl: String?) {
             ChannelLabel(channelName, avatarUrl)
         }
     }
-}
-
-private fun DrawScope.drawRecord() {
-    drawCircle(RECORD_COLOR)
-    drawCircle(RECORD_EDGE_COLOR, radius = size.minDimension / 2 - 1.dp.toPx(), style = Stroke(1.5.dp.toPx()))
-    drawCircle(GROOVE_COLOR, radius = size.minDimension * 0.38f, style = Stroke(1.dp.toPx()))
 }
 
 @Composable
