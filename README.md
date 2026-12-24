@@ -20,7 +20,6 @@
   <summary>Оглавление</summary>
   <ol>
     <li><a href="#о-проекте">О проекте</a></li>
-    <li><a href="#установка">Установка</a></li>
     <li><a href="#сборка">Сборка</a></li>
     <li><a href="#журнал">Журнал</a></li>
     <li><a href="#планы">Планы</a></li>
@@ -45,20 +44,6 @@
 - NewPipeExtractor — песни каналов, поиск и ссылки на видео YouTube
 - Room — каналы, песни, избранное
 - Coil — картинки каналов и песен
-
-<p align="right">(<a href="#readme-top">наверх</a>)</p>
-
-## Установка
-
-1. Скачайте `karaoke-tv-<версия>.apk` из [Releases](https://github.com/artem-sokolov-git/karaoke-tv/releases/latest).
-2. Включите на телевизоре отладку по сети и установите APK:
-
-   ```bash
-   adb connect <IP телевизора>:5555
-   adb -s <IP телевизора>:5555 install -r karaoke-tv-<версия>.apk
-   ```
-
-APK из Releases подписан тем же ключом, что и прежние версии, поэтому обновление встаёт поверх установленного и сохраняет каналы и избранное.
 
 <p align="right">(<a href="#readme-top">наверх</a>)</p>
 
