@@ -1,6 +1,6 @@
 /**
  * Журнал приложения: события и ошибки пишутся в файл на устройстве, чтобы разбирать сбой после того, как он случился.
- * Файл забирается командой `scripts/journal.sh`.
+ * Последние ошибки попадают в QR-код «Сообщить о проблеме».
  */
 package app.karaoketv.diagnostics
 
@@ -19,6 +19,7 @@ private const val FILE_NAME = "journal.txt"
 private const val OLD_FILE_NAME = "journal.old.txt"
 private const val MAX_FILE_BYTES = 1_000_000L
 private const val MAX_TRACE_LINES = 40
+private const val ENDING_BYTES = 64_000L
 
 object Journal {
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "journal").apply { isDaemon = true } }
@@ -40,6 +41,21 @@ object Journal {
     fun event(area: String, text: String) = write('I', area, text, error = null)
 
     fun problem(area: String, text: String, error: Throwable? = null) = write('E', area, text, error)
+
+    /** Последние записи журнала, в том числе сделанные до перезапуска приложения. */
+    @Synchronized
+    fun ending(): String {
+        val journalFile = file ?: return ""
+        return try {
+            journalFile.inputStream().use {
+                it.channel.position((journalFile.length() - ENDING_BYTES).coerceAtLeast(0))
+                it.readBytes().decodeToString()
+            }
+        } catch (error: IOException) {
+            Log.w(TAG, "Не удалось прочитать журнал", error)
+            ""
+        }
+    }
 
     private fun write(level: Char, area: String, text: String, error: Throwable?) {
         val line = line(level, area, text, error)

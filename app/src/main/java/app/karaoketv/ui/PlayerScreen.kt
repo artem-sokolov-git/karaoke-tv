@@ -84,7 +84,7 @@ private class PlaybackProblem(@StringRes val message: Int, val code: String, val
 
 /**
  * Играет текущую песню очереди; когда она закончилась или недоступна, выбирает следующую.
- * OK ставит песню на паузу, удержание OK вызывает [onFavoriteToggle].
+ * OK ставит песню на паузу, а при ошибке вызывает [onReport]; удержание OK вызывает [onFavoriteToggle].
  * Очередь показывает кнопка меню, а на пультах без неё — удержание «Назад».
  */
 @Composable
@@ -96,6 +96,7 @@ fun PlayerScreen(
     onFavoriteToggle: () -> Unit,
     onQueueOpenChange: (Boolean) -> Unit,
     onSongSelected: (position: Int) -> Unit,
+    onReport: (problem: String) -> Unit,
     onClose: () -> Unit,
 ) {
     val videoId = queue.current.videoId
@@ -127,7 +128,12 @@ fun PlayerScreen(
     fun handleCenterKey(event: KeyEvent) {
         when {
             event.type == KeyEventType.KeyUp -> {
-                if (isShortPress) songPlayer.togglePause()
+                val shownProblem = problem
+                when {
+                    !isShortPress -> Unit
+                    shownProblem != null -> onReport("${shownProblem.code}, video $videoId")
+                    else -> songPlayer.togglePause()
+                }
                 isShortPress = false
             }
             event.nativeKeyEvent.repeatCount == 0 -> isShortPress = true

@@ -1,12 +1,15 @@
 <resources>
     <string name="app_name">Караоке</string>
     <string name="tuning_label">Полутона: %1$s · Скорость: %2$d%%</string>
-    <string name="playback_problem">%1$s\n%2$s</string>
+    <string name="playback_problem">%1$s\n%2$s\nOK — сообщить о проблеме</string>
     <string name="problem_no_connection">Нет связи с YouTube. Проверьте интернет</string>
     <string name="problem_video_closed">Видео удалено, закрыто или недоступно в этой стране</string>
     <string name="problem_link_rejected">YouTube не отдаёт это видео</string>
     <string name="problem_no_format">У этого видео нет подходящего качества</string>
     <string name="problem_unknown">Не удалось включить песню</string>
+    <string name="report_problem">Сообщить о проблеме</string>
+    <string name="report_steps">Наведите камеру телефона на код. Откроется GitHub с заполненной формой: допишите, что вы делали, и отправьте. Нужен аккаунт GitHub</string>
+    <string name="report_contents">Сообщение увидят все. В нём версия приложения, модель устройства и последние ошибки. Ваших поисковых запросов и каналов там нет</string>
     <string name="songs_loading">Загружаю песни…</string>
     <string name="songs_unavailable">Не удалось загрузить песни. Проверьте интернет и откройте приложение снова</string>
     <string name="search_hint">Поиск песни</string>
