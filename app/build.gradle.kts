@@ -54,6 +54,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.room.runtime)
     implementation(libs.tv.material)
+    implementation(libs.zxing)
     ksp(libs.room.compiler)
     coreLibraryDesugaring(libs.desugar)
     testImplementation(libs.junit)

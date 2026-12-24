@@ -1,0 +1,29 @@
+name: Сообщить о проблеме
+description: Песня не играет, поиск не находит, приложение закрывается
+body:
+  - type: textarea
+    id: actions
+    attributes:
+      label: Что вы делали и что получилось
+      placeholder: Искал песню голосом, нажал OK, вместо песни появилось сообщение…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия приложения
+  - type: input
+    id: device
+    attributes:
+      label: Приставка или телевизор
+      placeholder: Модель и версия Android
+  - type: input
+    id: problem
+    attributes:
+      label: Ошибка на экране
+  - type: textarea
+    id: journal
+    attributes:
+      label: Последние ошибки из журнала
+      description: Issue увидят все. Удалите отсюда всё, чем не хотите делиться.
+      render: text

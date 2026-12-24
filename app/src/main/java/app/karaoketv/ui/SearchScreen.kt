@@ -46,6 +46,9 @@ private sealed interface ListRow {
     data object YouTubeRow : ListRow {
         override val key = "youtube"
     }
+    data object ReportRow : ListRow {
+        override val key = "report"
+    }
     data class Folders(override val key: String, val songs: Map<SongFolder, List<Song>>) : ListRow
 }
 
@@ -81,6 +84,7 @@ fun SearchScreen(
     onSongSelected: (rowKey: String, song: Song) -> Unit,
     onFavoriteChange: (song: Song, isFavorite: Boolean) -> Unit,
     onChannelsOpen: () -> Unit,
+    onReport: (rowKey: String) -> Unit,
 ) {
     val searchResult = remember(songs, query) { songs?.search(query.text) ?: unknownResult(query.text) }
     val isOnYouTube = songs != null && query.text.isNotBlank() && (query.isOnYouTube || searchResult.songs.isEmpty())
@@ -239,6 +243,12 @@ fun SearchScreen(
                     details = stringResource(R.string.youtube_search_reason),
                     onClick = { searchOnYouTube(query.text) },
                 )
+                ListRow.ReportRow -> TwoLineRow(
+                    title = stringResource(R.string.report_problem),
+                    details = null,
+                    onClick = { onReport(row.key) },
+                    modifier = if (row.key == selectedRowKey) Modifier.focusRequester(selectedRowFocus) else Modifier,
+                )
                 is ListRow.FoundSongRow -> {
                     val (song, channelName, channelAvatarUrl, durationSeconds) = row.found
                     val isFavorite = song.videoId in favoriteIds
@@ -325,5 +335,6 @@ private fun listRows(
     } else {
         add(ListRow.Folders("folders", folders.filterValues(List<Song>::isNotEmpty)))
         if (songs?.isEmpty == true) add(ListRow.Title("title:empty", noSongsText))
+        add(ListRow.ReportRow)
     }
 }

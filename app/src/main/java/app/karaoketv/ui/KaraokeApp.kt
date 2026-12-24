@@ -1,4 +1,4 @@
-/** Переходы между поиском, каналами и плеером. */
+/** Переходы между поиском, каналами, плеером и сообщением о проблеме. */
 package app.karaoketv.ui
 
 import androidx.activity.compose.BackHandler
@@ -37,6 +37,7 @@ fun KaraokeApp(catalog: SongCatalog) {
     var playedFolder by remember { mutableStateOf<SongFolder?>(null) }
     var areChannelsOpen by remember { mutableStateOf(false) }
     var isReturnFromChannels by remember { mutableStateOf(false) }
+    var reportedProblem by remember { mutableStateOf<String?>(null) }
 
     fun play(queue: SongQueue) {
         songQueue = queue
@@ -50,7 +51,12 @@ fun KaraokeApp(catalog: SongCatalog) {
         val favoriteSongs = savedFavoriteSongs ?: return@Surface
         val folders = mapOf(SongFolder.RECENT to recentSongs, SongFolder.FAVORITE to favoriteSongs)
         val queue = songQueue
+        val problem = reportedProblem
         when {
+            problem != null -> {
+                BackHandler { reportedProblem = null }
+                ReportScreen(problem)
+            }
             queue != null -> {
                 val song = queue.current
                 BackHandler { songQueue = null }
@@ -64,6 +70,7 @@ fun KaraokeApp(catalog: SongCatalog) {
                         onFavoriteToggle = { catalog.setFavorite(song, !isFavorite) },
                         onQueueOpenChange = { isQueueOpen = it },
                         onSongSelected = { position -> play(queue.copy(position = position)) },
+                        onReport = { reportedProblem = it },
                         onClose = { songQueue = null },
                     )
                 }
@@ -124,6 +131,11 @@ fun KaraokeApp(catalog: SongCatalog) {
                         playedFolder = null
                         openFolder = null
                         areChannelsOpen = true
+                    },
+                    onReport = { rowKey ->
+                        selectedRowKey = rowKey
+                        playedFolder = null
+                        reportedProblem = ""
                     },
                 )
             }
