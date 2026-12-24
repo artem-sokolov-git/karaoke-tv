@@ -67,7 +67,7 @@ APK появится в `app/build/outputs/apk/release/app-release.apk`. Для 
 ### GitHub Actions
 
 - **CI** (`.github/workflows/ci.yml`) — на каждый push в `main` и pull request: сборка APK, тесты, lint. APK лежит в результатах запуска.
-- **Release** (`.github/workflows/release.yml`) — тег `vX.Y.Z` собирает подписанный APK и публикует его в Releases. Тег должен совпадать с `versionName` в `app/build.gradle.kts`.
+- **Release** (`.github/workflows/release.yml`) — на каждый push в `main`: если версии из `versionName` ещё нет в Releases, собирает подписанный APK, ставит тег `vX.Y.Z` и публикует выпуск.
 
 Ключ подписи хранится в секрете репозитория `SIGNING_KEYSTORE`:
 
@@ -75,12 +75,7 @@ APK появится в `app/build/outputs/apk/release/app-release.apk`. Для 
 base64 -i ~/.android/debug.keystore | gh secret set SIGNING_KEYSTORE
 ```
 
-Выпуск версии: поднимите `versionCode` и `versionName`, опишите изменения в [CHANGELOG.md](CHANGELOG.md) и отправьте тег. Описание попадёт в Releases и на экран обновления в приложении, без него выпуск не соберётся.
-
-```bash
-git tag v0.4.0
-git push origin v0.4.0
-```
+Чтобы выпустить версию, поднимите `versionCode` и `versionName` в `app/build.gradle.kts` и опишите изменения в [CHANGELOG.md](CHANGELOG.md). После слияния в `main` она выйдет сама. Описание попадёт в Releases и на экран обновления в приложении, без него выпуск не соберётся.
 
 <p align="right">(<a href="#readme-top">наверх</a>)</p>
 
