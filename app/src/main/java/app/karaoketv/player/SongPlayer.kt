@@ -7,17 +7,18 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.util.EventLogger
 import app.karaoketv.youtube.SongStreams
+import app.karaoketv.youtube.youTubeClient
 
 private const val SEEK_STEP_MILLISECONDS = 10_000L
 
 @OptIn(UnstableApi::class)
-class SongPlayer(context: Context, private val isKinescopeOn: Boolean) {
+class SongPlayer(context: Context, private val isKinescopeOn: Boolean, onBlackBarsChange: (Boolean) -> Unit) {
     private val exoPlayer = ExoPlayer.Builder(context)
         .setSeekBackIncrementMs(SEEK_STEP_MILLISECONDS)
         .setSeekForwardIncrementMs(SEEK_STEP_MILLISECONDS)
@@ -25,13 +26,13 @@ class SongPlayer(context: Context, private val isKinescopeOn: Boolean) {
         .apply {
             addAnalyticsListener(EventLogger())
             playWhenReady = true
-            if (isKinescopeOn) setVideoEffects(listOf(KinescopeEffect()))
+            if (isKinescopeOn) setVideoEffects(listOf(KinescopeEffect(onBlackBarsChange)))
         }
 
     val player: Player get() = exoPlayer
 
     fun play(streams: SongStreams, startPosition: Long) {
-        val httpSources = DefaultHttpDataSource.Factory()
+        val httpSources = OkHttpDataSource.Factory(youTubeClient)
         val sources = ProgressiveMediaSource.Factory { ChunkedDataSource(httpSources.createDataSource()) }
             .setLoadErrorHandlingPolicy(ExpiredLinkPolicy())
         exoPlayer.setMediaSource(

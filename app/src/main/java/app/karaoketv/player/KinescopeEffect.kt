@@ -1,4 +1,4 @@
-/** Эффект «Кинескоп»: шейдер на видеочипе рисует кадр как на старом телевизоре, а на чёрных полях — его корпус. */
+/** Эффект «Кинескоп»: шейдер на видеочипе рисует кадр как на старом телевизоре и ищет в видео чёрные поля. */
 package app.karaoketv.player
 
 import android.content.Context
@@ -25,12 +25,16 @@ private const val BYTES_IN_PIXEL = 4
 private const val SAMPLE_INTERVAL_MICROSECONDS = 500_000L
 
 @OptIn(UnstableApi::class)
-class KinescopeEffect : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean) = KinescopeProgram(context, useHdr)
+class KinescopeEffect(private val onBlackBarsChange: (Boolean) -> Unit) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean) = KinescopeProgram(context, useHdr, onBlackBarsChange)
 }
 
 @OptIn(UnstableApi::class)
-class KinescopeProgram(context: Context, useHdr: Boolean) : BaseGlShaderProgram(useHdr, 1) {
+class KinescopeProgram(
+    context: Context,
+    useHdr: Boolean,
+    private val onBlackBarsChange: (Boolean) -> Unit,
+) : BaseGlShaderProgram(useHdr, 1) {
     private val kinescope = createProgram(context, R.raw.kinescope)
     private val brightness = createProgram(context, R.raw.brightness)
     private val pixels = ByteBuffer.allocateDirect(SAMPLE_WIDTH * SAMPLE_HEIGHT * BYTES_IN_PIXEL)
@@ -46,13 +50,19 @@ class KinescopeProgram(context: Context, useHdr: Boolean) : BaseGlShaderProgram(
             val previous = sampledAt
             if (previous == null || abs(presentationTimeUs - previous) >= SAMPLE_INTERVAL_MICROSECONDS) {
                 sampledAt = presentationTimeUs
-                barWidth(measureBrightness(inputTexId), SAMPLE_WIDTH, SAMPLE_HEIGHT)?.let(bars::add)
+                findBlackBars(measureBrightness(inputTexId))
             }
-            kinescope.setFloatUniform("uBarWidth", bars.width)
             kinescope.draw(inputTexId)
         } catch (error: GlUtil.GlException) {
             throw VideoFrameProcessingException(error, presentationTimeUs)
         }
+    }
+
+    private fun findBlackBars(brightness: ByteArray) {
+        val sample = barWidth(brightness, SAMPLE_WIDTH, SAMPLE_HEIGHT) ?: return
+        val wereFound = bars.areFound
+        bars.add(sample)
+        if (bars.areFound != wereFound) onBlackBarsChange(bars.areFound)
     }
 
     /** Мелкая копия кадра рисуется в углу того же буфера: готовый кадр потом ляжет поверх неё. */
