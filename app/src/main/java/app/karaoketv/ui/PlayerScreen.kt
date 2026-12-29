@@ -58,7 +58,7 @@ import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import java.io.IOException
 
 /** Видео 4:3 и близкие к нему форматы. */
-private val OLD_FORMAT_RATIOS = 1.2f..1.5f
+private const val MAX_TELEVISION_RATIO = 1.5f
 private const val MAX_LINK_RELOADS = 3
 private const val ERROR_DISPLAY_MILLISECONDS = 4_000L
 private const val HINT_DISPLAY_MILLISECONDS = 8_000L
@@ -120,10 +120,11 @@ fun PlayerScreen(
     }
     val songDetails = listOfNotNull(channelName, position).joinToString(" · ").ifEmpty { null }
     val context = LocalContext.current
-    val songPlayer = remember { SongPlayer(context, isKinescopeOn) }
+    var isTelevisionFormat by remember { mutableStateOf(false) }
+    var hasBlackBars by remember { mutableStateOf(false) }
+    val songPlayer = remember { SongPlayer(context, isKinescopeOn) { hasBlackBars = it } }
     val settings = remember { Settings(context) }
     var isLoading by remember { mutableStateOf(true) }
-    var isOldFormat by remember { mutableStateOf(false) }
     var isPaused by remember { mutableStateOf(false) }
     var isStartHintShown by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
@@ -200,7 +201,7 @@ fun PlayerScreen(
             /** С включённым эффектом плеер не сообщает размер видео, поэтому он берётся из описания дорожки. */
             override fun onTracksChanged(tracks: Tracks) {
                 val format = tracks.groups.find { it.type == C.TRACK_TYPE_VIDEO }?.getTrackFormat(0) ?: return
-                isOldFormat = format.width.toFloat() / format.height in OLD_FORMAT_RATIOS
+                isTelevisionFormat = format.width > 0 && format.width.toFloat() / format.height <= MAX_TELEVISION_RATIO
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -297,10 +298,15 @@ fun PlayerScreen(
             .focusRequester(focusRequester)
             .focusable(),
     ) {
-        val isInTelevision = isOldFormat && isKinescopeOn
-        if (isInTelevision) Box(modifier = Modifier.fillMaxSize().televisionBody())
+        val television = when {
+            !isKinescopeOn -> null
+            isTelevisionFormat -> Television.CLASSIC
+            hasBlackBars -> Television.WIDE
+            else -> null
+        }
+        if (television != null) TelevisionBody(television)
         AndroidView(
-            modifier = Modifier.fillMaxSize().padding(if (isInTelevision) TELEVISION_SCREEN else PaddingValues()),
+            modifier = Modifier.fillMaxSize().padding(television?.screen ?: PaddingValues()),
             factory = {
                 PlayerView(it).apply {
                     useController = false

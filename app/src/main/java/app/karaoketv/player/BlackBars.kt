@@ -28,19 +28,11 @@ fun barWidth(brightness: ByteArray, width: Int, height: Int): Float? {
 class BlackBars {
     private val samples = ArrayDeque<Float>()
 
-    var width = 0f
-        private set
+    val areFound: Boolean
+        get() = samples.size == SAMPLES_TO_TRUST && (1 - 2 * samples.min()) * WIDE_RATIO in PICTURE_RATIOS
 
     fun add(sample: Float) {
         samples.addLast(sample)
         if (samples.size > SAMPLES_TO_TRUST) samples.removeFirst()
-        val narrowest = samples.min()
-        val isPictureOld = (1 - 2 * narrowest) * WIDE_RATIO in PICTURE_RATIOS
-        width = when {
-            !isPictureOld -> 0f
-            samples.size < SAMPLES_TO_TRUST -> width
-            width == 0f -> narrowest
-            else -> minOf(width, narrowest)
-        }
     }
 }

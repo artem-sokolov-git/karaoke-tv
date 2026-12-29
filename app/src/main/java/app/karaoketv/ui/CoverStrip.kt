@@ -21,7 +21,7 @@ import androidx.tv.material3.Text
 
 val COVER_STRIP_WIDTH = 72.dp
 private val EDGE_WIDTH = 6.dp
-private const val APP_TITLE = "カラオケ"
+const val APP_TITLE = "カラオケ"
 private const val VERTICAL_GLYPHS = "vert"
 
 /** [caption] по-японски: это украшение, всё нужное написано на экране по-русски. */

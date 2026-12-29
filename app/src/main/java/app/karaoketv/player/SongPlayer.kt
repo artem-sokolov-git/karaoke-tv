@@ -18,7 +18,7 @@ import app.karaoketv.youtube.youTubeClient
 private const val SEEK_STEP_MILLISECONDS = 10_000L
 
 @OptIn(UnstableApi::class)
-class SongPlayer(context: Context, private val isKinescopeOn: Boolean) {
+class SongPlayer(context: Context, private val isKinescopeOn: Boolean, onBlackBarsChange: (Boolean) -> Unit) {
     private val exoPlayer = ExoPlayer.Builder(context)
         .setSeekBackIncrementMs(SEEK_STEP_MILLISECONDS)
         .setSeekForwardIncrementMs(SEEK_STEP_MILLISECONDS)
@@ -26,7 +26,7 @@ class SongPlayer(context: Context, private val isKinescopeOn: Boolean) {
         .apply {
             addAnalyticsListener(EventLogger())
             playWhenReady = true
-            if (isKinescopeOn) setVideoEffects(listOf(KinescopeEffect()))
+            if (isKinescopeOn) setVideoEffects(listOf(KinescopeEffect(onBlackBarsChange)))
         }
 
     val player: Player get() = exoPlayer

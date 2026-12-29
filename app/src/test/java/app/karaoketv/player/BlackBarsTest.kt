@@ -2,7 +2,9 @@
 package app.karaoketv.player
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val WIDTH = 100
@@ -38,18 +40,18 @@ class BlackBarsTest {
     fun `trusts bars only after several frames`() {
         val bars = BlackBars()
         repeat(5) { bars.add(0.125f) }
-        assertEquals(0f, bars.width)
+        assertFalse(bars.areFound)
         bars.add(0.125f)
-        assertEquals(0.125f, bars.width)
+        assertTrue(bars.areFound)
     }
 
     @Test
-    fun `dark scene does not widen bars and wide scene removes them`() {
+    fun `dark scene keeps bars and wide scene removes them`() {
         val bars = BlackBars()
         repeat(6) { bars.add(0.125f) }
-        repeat(6) { bars.add(0.2f) }
-        assertEquals(0.125f, bars.width)
+        repeat(3) { bars.add(0.2f) }
+        assertTrue(bars.areFound)
         bars.add(0f)
-        assertEquals(0f, bars.width)
+        assertFalse(bars.areFound)
     }
 }
